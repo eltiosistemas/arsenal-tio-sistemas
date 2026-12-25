@@ -1,0 +1,156 @@
+=====================================================================
+ EscudoRed - Comandos detallados
+ Created by @tio.sistemas (TikTok)
+=====================================================================
+
+---------------------------------------------------------------------
+ 1) INSTALAR EL COMPILADOR (una sola vez)
+---------------------------------------------------------------------
+PowerShell:
+
+  winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e
+
+Poner su carpeta bin en el PATH de esta ventana:
+
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+
+Comprobar:
+
+  g++ --version
+
+---------------------------------------------------------------------
+ 2) COMPILAR (forma fácil)
+---------------------------------------------------------------------
+  cd "$env:USERPROFILE\Desktop\EscudoRed"
+  .\build_mingw.bat
+
+---------------------------------------------------------------------
+ 3) COMPILAR A MANO, PASO POR PASO
+---------------------------------------------------------------------
+  cd "$env:USERPROFILE\Desktop\EscudoRed"
+  mkdir obj -Force
+
+  # a) Objeto vacío que reemplaza el manifiesto que MinGW mete por su cuenta
+  Set-Content obj\empty.c " "
+  gcc -c obj\empty.c -o obj\default-manifest.o
+
+  # b) Recursos: ícono, wallpaper, manifiesto (pide admin) y versión
+  windres app.rc -O coff -o obj\app_res.o
+
+  # c) Compilar y enlazar
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-function main.cpp obj\app_res.o -o EscudoRed.exe -lfwpuclnt -liphlpapi -lws2_32 -lversion -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid -lmsimg32
+
+Opciones:
+  -Bobj\        busca primero en obj\ (usa el default-manifest.o vacío)
+  -O2           optimizar
+  -std=c++17    versión de C++
+  -municode     punto de entrada wWinMain (Unicode)
+  -mwindows     programa de ventana, sin consola
+  -static       todo dentro del .exe
+  -s            sin símbolos de depuración
+
+Bibliotecas:
+  -lfwpuclnt    Windows Filtering Platform: filtros, sesión dinámica, eventos de bloqueo
+  -liphlpapi    tablas de conexiones TCP/UDP, cortar conexiones, tráfico de la tarjeta
+  -lws2_32      IPs en texto y DNS inverso
+  -lversion     fabricante de cada programa
+  -ladvapi32    servicios (qué hay dentro de cada svchost), registro
+  -lmsimg32     AlphaBlend (tarjetas translúcidas del panel)
+  -lole32 -loleaut32 -luuid   wallpaper (OleLoadPicture)
+  -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32   ventana, listas, bandeja, modo oscuro
+
+---------------------------------------------------------------------
+ 4) COMPILAR CON VISUAL STUDIO
+---------------------------------------------------------------------
+En "Developer Command Prompt for VS":
+
+  cd %USERPROFILE%\Desktop\EscudoRed
+  build_msvc.bat
+
+---------------------------------------------------------------------
+ 5) EJECUTAR
+---------------------------------------------------------------------
+  .\EscudoRed.exe        (Windows pide permiso de administrador)
+
+Teclas y ratón:
+  Ctrl+1..4          cambiar de pestaña
+  F5                 refrescar ya
+  Ctrl+F / Esc       buscador / borrar búsqueda (-texto excluye, ej:  chrome -443)
+  Ctrl+C             copiar la fila
+  Ctrl+S             guardar reporte .txt con todas las pestañas
+  B                  bloquear / desbloquear el programa de la fila seleccionada
+  Supr               (pestaña Reglas) quitar la regla
+  Clic derecho       todas las opciones de bloqueo, cortar conexión, ¿de quién es esta IP?
+  Doble clic         Programas: bloquear/desbloquear · Reglas: quitar · resto: menú
+  Minimizar          se va a la bandeja y sigue protegiendo
+
+---------------------------------------------------------------------
+ 6) COMANDOS DE WINDOWS PARA COMPROBAR
+---------------------------------------------------------------------
+Ver los filtros que creó EscudoRed (mientras está abierto):
+
+  netsh wfp show filters file=- | Select-String EscudoRed
+
+Ver si el registro de eventos de WFP está encendido / encenderlo / apagarlo:
+
+  netsh wfp show options netevents
+  netsh wfp set options netevents=on
+  netsh wfp set options netevents=off
+
+Probar un bloqueo de IP (bloquea 1.1.1.1 en EscudoRed y luego):
+
+  curl.exe -s -o NUL -w "%{http_code}`n" --connect-timeout 4 https://1.1.1.1
+  (000 = bloqueado; 301 = pasa)
+
+Probar si un puerto sale:
+
+  Test-NetConnection 8.8.8.8 -Port 443
+
+Las mismas conexiones en consola:
+
+  netstat -ano
+  Get-NetTCPConnection -State Established | Sort-Object RemoteAddress | Format-Table -AutoSize
+  Get-NetTCPConnection -State Listen | Format-Table LocalAddress, LocalPort, OwningProcess -AutoSize
+  Get-NetUDPEndpoint | Format-Table LocalAddress, LocalPort, OwningProcess -AutoSize
+
+Qué programa es un PID:
+
+  Get-Process -Id 1234 | Select-Object Name, Path
+
+Estado del Firewall de Windows:
+
+  netsh advfirewall show allprofiles state
+
+Servicio del motor de filtrado (debe estar Running):
+
+  Get-Service BFE
+
+---------------------------------------------------------------------
+ 7) COMPROBAR EL .EXE
+---------------------------------------------------------------------
+  objdump -p EscudoRed.exe | Select-String "DLL Name"
+  Get-FileHash .\EscudoRed.exe -Algorithm SHA256
+
+---------------------------------------------------------------------
+ 8) PROBLEMAS COMUNES
+---------------------------------------------------------------------
+"WFP: acceso denegado"
+    Ábrelo como administrador (el manifiesto ya lo pide; acepta el aviso de Windows).
+
+"WFP: no se pudo abrir el motor de filtrado"
+    El servicio BFE está apagado:  Start-Service BFE
+
+El contador de BLOQUEADOS se queda en 0
+    El registro de eventos de WFP está apagado. Bloquear... > Activar el registro.
+
+Bloqueé un programa y una conexión IPv6 siguió abierta
+    Windows no deja cortar conexiones IPv6 ya abiertas. Las nuevas sí se bloquean;
+    cierra y abre el programa para cortarla.
+
+Me quedé sin internet
+    Pulsa "QUITAR PÁNICO" o quita reglas en la pestaña Reglas. Cerrar EscudoRed
+    también lo arregla al instante (sesión dinámica). Si al abrir vuelve el problema,
+    borra la línea de reglas_escudo.txt.
+
+g++ falla con 0xC0000135
+    El PATH apunta al acceso directo de WinGet\Links: usa la carpeta mingw64\bin real (paso 1).

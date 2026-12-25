@@ -1,0 +1,115 @@
+=====================================================================
+ EscudoRed - Qué necesitas para compilarlo y usarlo
+ Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+Firewall gráfico en tiempo real (se actualiza cada segundo):
+
+  Panel de arriba  Estado del escudo, conexiones salientes y entrantes, puertos
+                   abiertos, intentos bloqueados (con gráfica) y tráfico de 120 s.
+
+  Conexiones en vivo
+      Todas las conexiones TCP y UDP, IPv4 e IPv6:
+        ▲ Saliente   tu PC se conectó a otro equipo
+        ▼ Entrante   otro equipo se conectó a un puerto tuyo
+        ● Escuchando puerto abierto esperando conexiones
+      Con programa (y servicios dentro de svchost), PID, IPs, puertos con nombre
+      (443 https, 3389 escritorio remoto...), nombre del servidor (DNS inverso),
+      estado, duración y si alguna regla lo afecta.
+      Verde = conexión nueva, rojo = se acaba de cerrar.
+
+  Programas
+      Cada programa que usó la red desde que abriste EscudoRed: cuántas
+      conexiones tiene, puertos abiertos, destinos, intentos bloqueados y fabricante.
+      Doble clic (o tecla B) = bloquear / desbloquear.
+
+  Reglas de bloqueo
+      Lo que tienes bloqueado. Supr o doble clic = quitar.
+
+  Actividad y bloqueos
+      Registro con hora: intentos bloqueados, conexiones nuevas, entrantes,
+      puertos que se abren, programas que se conectan por primera vez, reglas.
+
+Qué puedes bloquear (clic derecho en cualquier fila o botón "Bloquear..."):
+  - Un programa: todo, solo la salida o solo la entrada
+  - Una IP remota (para todos los programas)
+  - Un puerto local entrante (ej. 3389, 445) o un puerto remoto saliente
+  - Cortar una conexión abierta al momento
+  - MODO PÁNICO: corta todo el tráfico menos 127.0.0.1
+
+Al bloquear algo, las conexiones TCP que ya estaban abiertas se cortan al momento
+(en IPv4; Windows no permite cortar conexiones IPv6 desde fuera, pero las nuevas sí
+se bloquean).
+
+CÓMO FUNCIONA (Y POR QUÉ ES SEGURO)
+-----------------------------------
+- Usa Windows Filtering Platform (WFP), el mismo motor que usa por debajo el
+  Firewall de Windows. Funciona aunque tengas el Firewall de Windows apagado.
+- Los filtros se crean en una SESIÓN DINÁMICA: si cierras EscudoRed (o se cuelga),
+  Windows los quita solo. Nunca te quedas sin internet por un bloqueo olvidado.
+- Las reglas se guardan en reglas_escudo.txt (junto al .exe) y se vuelven a
+  aplicar cuando abres EscudoRed.
+- Si minimizas, sigue funcionando desde la bandeja (junto al reloj) y avisa
+  cuando bloquea algo.
+- Si intentas bloquear algo delicado (svchost.exe, lsass.exe, el puerto 53 o 443
+  para todos), te pregunta antes.
+
+CONTADOR DE BLOQUEOS
+--------------------
+Para contar los intentos bloqueados, Windows tiene que tener encendido el registro
+de eventos de WFP. En tu PC estaba apagado (seguramente lo apagó alguna herramienta
+de "optimizar" o de apagar el firewall) y se encendió el 23/12/2026. Si algún día
+vuelve a apagarse, los bloqueos funcionan igual, pero el contador se queda en 0.
+Para encenderlo: botón "Bloquear..." > "Activar el registro de intentos bloqueados".
+O por comando (como administrador):
+    netsh wfp set options netevents=on
+
+PARA USARLO
+-----------
+- Windows 7, 8, 8.1, 10 u 11 (64 bits)
+- Necesita administrador: Windows lo pide al abrir (los filtros de WFP lo exigen).
+- El servicio "Motor de filtrado de base" (BFE) debe estar encendido (siempre lo está).
+- El .exe es estático: no necesita DLLs extra ni Visual C++ Redistributable.
+
+PARA COMPILARLO (opción 1: MinGW-w64, la que se usó)
+-----------------------------------------------------
+- MinGW-w64 de WinLibs (g++ 16.2.0):
+    winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e
+- Doble clic en build_mingw.bat (o ver COMANDOS.txt)
+
+PARA COMPILARLO (opción 2: Visual Studio)
+-----------------------------------------
+- Visual Studio 2019/2022 o Build Tools, con "Desarrollo para el escritorio con C++"
+- En "Developer Command Prompt for VS": build_msvc.bat
+
+ARCHIVOS
+--------
+  main.cpp            Ventana, conexiones, programas, actividad, bloqueos, bandeja
+  wfp.h               Motor del firewall: sesión WFP, filtros, reglas, eventos de bloqueo
+  tabla.h             Listas con colores, orden y búsqueda
+  comun.h             Cabeceras y utilidades
+  ui_oscuro.h         Modo oscuro y wallpaper difuminado
+  app.rc              Ícono, wallpaper y datos de versión
+  app.manifest        Pide administrador, estilo visual, Windows 7 a 11
+  app.ico, wallpaper.jpg
+  build_mingw.bat     Compilar con MinGW
+  build_msvc.bat      Compilar con Visual Studio
+  EscudoRed.exe       El programa ya compilado
+  reglas_escudo.txt   Tus reglas (se crea al bloquear algo)
+
+API DE WINDOWS QUE USA
+----------------------
+  Firewall      FwpmEngineOpen0 (sesión dinámica), FwpmSubLayerAdd0, FwpmFilterAdd0,
+                FwpmFilterDeleteById0, FwpmTransactionBegin0/Commit0,
+                FwpmGetAppIdFromFileName0, FwpmNetEventSubscribe0 (avisos de bloqueo)
+                Capas: ALE_AUTH_CONNECT (salida) y ALE_AUTH_RECV_ACCEPT (entrada), v4 y v6
+  Conexiones    GetExtendedTcpTable / GetExtendedUdpTable (con el PID dueño)
+  Cortar        SetTcpEntry (MIB_TCP_STATE_DELETE_TCB)
+  Tráfico       GetIfTable2
+  DNS inverso   GetNameInfoW en un hilo aparte
+  Procesos      CreateToolhelp32Snapshot, QueryFullProcessImageNameW,
+                EnumServicesStatusExW (servicios de cada svchost)
+  Fabricante    GetFileVersionInfoW / VerQueryValueW
+  Bandeja       Shell_NotifyIconW

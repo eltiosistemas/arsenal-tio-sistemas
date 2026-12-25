@@ -1,0 +1,38 @@
+ESTEGANOGRAFO - Comandos y uso rápido
+Created by @tio.sistemas (TikTok)
+==========================================================
+
+ABRIR
+  Esteganografo.exe
+
+PRUEBA AUTOMÁTICA (crea imágenes, audio y video falsos y prueba todo)
+  Esteganografo.exe /selftest C:\carpeta\de\prueba
+  -> deja el resultado en C:\carpeta\de\prueba\informe.txt
+  (usa un llavero temporal dentro de esa carpeta, no toca tus llaves)
+
+COMPILAR
+  build_mingw.bat      (MinGW-w64)
+  build_msvc.bat       (Visual Studio)
+
+ARRASTRAR Y SOLTAR
+  Ocultar   -> sobre la ventana: portador.  Sobre el cuadro del mensaje:
+               archivo a esconder.
+  Extraer   -> extrae al soltar.
+  Cifrar    -> agrega archivos (o una carpeta).
+  Llaves    -> importa la llave.
+  Analizar  -> analiza al soltar.
+
+PASOS TÍPICOS
+  Mandar un secreto a alguien con su llave pública:
+    1. Esa persona te pasa su llave pública (.pem o texto copiado).
+    2. Llaves -> "Pegar llave de contacto" o "Importar llave...".
+    3. Compara la huella con esa persona por otro medio (llamada).
+    4. Ocultar o Cifrar -> Protección: llave pública -> Para: esa persona.
+
+  Recibir: crea tu par en Llaves, comparte "Copiar pública" y listo.
+
+ARCHIVOS
+  nombre.ext.tio   archivo cifrado
+  nombre.ext.sig   firma de un archivo
+  *.pem            llave pública (se puede compartir)
+  *.tiokey         tu llave privada (NO compartir; respáldala)

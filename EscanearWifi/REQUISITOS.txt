@@ -1,0 +1,77 @@
+=====================================================================
+ EscanearWifi - Qué necesitas para compilarlo y usarlo
+ Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+Muestra en tiempo real las redes WiFi que tienes cerca, una fila por cada
+router o punto de acceso (BSSID):
+  - Nombre (SSID), o "(red oculta)" si no lo anuncia
+  - MAC del router (BSSID)
+  - Señal en % con barra de color y en dBm
+  - Canal, banda (2.4 / 5 / 6 GHz) y ancho de canal (20/40/80/160 MHz)
+  - Seguridad: Abierta, WEP, WPA, WPA2, WPA3, Enterprise, y el cifrado (AES/TKIP)
+  - Estándar: WiFi 4 (n), WiFi 5 (ac), WiFi 6/6E (ax), WiFi 7 (be)
+  - Fabricante y modelo del router, cuando lo anuncia por WPS
+  - A qué hora apareció y su estado: Conectado, NUEVA, a la vista o "se fue hace X"
+Arriba te dice a qué red estás conectado y cuál es el canal de 2.4 GHz
+con menos interferencia (entre 1, 6 y 11).
+
+Solo escucha lo que los routers anuncian. No se conecta a ninguna red
+ni envía nada raro.
+
+PARA USARLO
+-----------
+- Windows 7, 8, 8.1, 10 u 11 (64 bits)
+- Una tarjeta WiFi encendida
+- El servicio "Configuración automática de WLAN" (WlanSvc) en marcha
+- NO necesita administrador
+- En Windows 11 24H2 o posterior: activa
+  Configuración > Privacidad y seguridad > Ubicación >
+  "Permitir que las aplicaciones de escritorio accedan a la ubicación".
+  Sin eso, Windows no deja que ninguna app lea las redes WiFi.
+
+El .exe es estático: no necesita DLLs extra ni Visual C++ Redistributable.
+
+PARA COMPILARLO (opción 1: MinGW-w64, la que se usó)
+-----------------------------------------------------
+- MinGW-w64 de WinLibs (g++ 16.2.0, el mismo de las otras herramientas)
+    winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e
+- Luego, doble clic en build_mingw.bat (o ver COMANDOS.txt)
+
+PARA COMPILARLO (opción 2: Visual Studio)
+-----------------------------------------
+- Visual Studio 2019/2022 o Build Tools, con "Desarrollo para el escritorio con C++"
+- Abrir "Developer Command Prompt for VS" y ejecutar build_msvc.bat
+
+ARCHIVOS
+--------
+  main.cpp          Programa: ventana, lista, escaneo WiFi
+  comun.h           Cabeceras y utilidades
+  ui_oscuro.h       Modo oscuro y wallpaper difuminado (igual que tus otras herramientas)
+  app.rc            Recursos: ícono, wallpaper y datos de versión
+  app.manifest      Estilo visual, sin pedir admin, compatible con Windows 7 a 11
+  app.ico           Logo del ojo
+  wallpaper.jpg     Fondo de la lista
+  build_mingw.bat   Compilar con MinGW
+  build_msvc.bat    Compilar con Visual Studio
+  EscanearWifi.exe  El programa ya compilado
+
+API DE WINDOWS QUE USA (wlanapi.dll, "Native WiFi")
+---------------------------------------------------
+  WlanOpenHandle            abrir el servicio WiFi
+  WlanEnumInterfaces        listar las tarjetas WiFi
+  WlanScan                  pedir un escaneo nuevo
+  WlanRegisterNotification  enterarse cuando el escaneo termina
+  WlanGetNetworkBssList     lista de routers con señal, frecuencia y beacon
+  WlanQueryInterface        a qué red estás conectado
+  WlanFreeMemory / WlanCloseHandle  liberar memoria y cerrar
+
+Del beacon se leen los "Information Elements":
+  48  RSN          -> WPA2/WPA3, Personal o Enterprise, AES/TKIP
+  221 fabricante   -> WPA viejo y WPS (fabricante, modelo)
+  45/61            -> WiFi 4 y ancho de 40 MHz
+  191/192          -> WiFi 5 y ancho de 80/160 MHz
+  255 (ext 35/36)  -> WiFi 6 y ancho en 6 GHz
+  255 (ext 108)    -> WiFi 7

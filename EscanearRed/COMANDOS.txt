@@ -1,0 +1,278 @@
+﻿=====================================================================
+  EscanearRed - TIPOS DE ESCANEO, SINTAXIS Y COMANDOS
+=====================================================================
+
+  Escanea solo tu red o equipos con permiso de su dueño.
+
+
+=====================================================================
+ 1. COMPILAR
+=====================================================================
+
+  winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e --source winget
+
+  cd "$env:USERPROFILE\Desktop\EscanearRed"
+
+  .\build_mingw.bat
+
+  A mano (lo que hace el script):
+
+  mkdir obj
+  echo. > obj\empty.c
+  gcc -c obj\empty.c -o obj\default-manifest.o
+  windres app.rc -O coff -o obj\app_res.o
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s main.cpp obj\app_res.o -o EscanearRed.exe -lws2_32 -liphlpapi -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lsecur32 -lcrypt32 -lole32 -loleaut32 -luuid
+
+    -Bobj\       usa el default-manifest vacío (evita el choque de manifiestos)
+    -O2          optimiza
+    -std=c++17   versión de C++ (usa std::thread, std::atomic)
+    -municode    arranca con wWinMain (Unicode)
+    -mwindows    sin consola negra
+    -static      todo dentro del .exe (incluye los hilos POSIX)
+    -s           quita símbolos, exe más pequeño
+    -l...        librerías de Windows (ver REQUISITOS.txt)
+
+
+=====================================================================
+ 2. TIPOS DE ESCANEO (lista "Escaneo")
+=====================================================================
+
+  Tipo                       nmap        Qué hace
+  -------------------------  ----------  ---------------------------------------------
+  Descubrimiento de hosts    -sn         ARP (red local) + ping ICMP + sondeo TCP a
+                                         10 puertos típicos. Dice qué equipos están
+                                         encendidos. No escanea puertos.
+  Barrido ARP                -PR         Solo ARP. Únicamente en tu red local, pero
+                                         encuentra equipos aunque tengan firewall.
+  Barrido ping ICMP          -sn -PE     Solo ping. Rápido; los Windows con firewall
+                                         no contestan.
+  TCP Connect                -sT         Conecta a cada puerto:
+                                           abierto  = aceptó la conexión
+                                           cerrado  = respondió "no" (RST)
+                                           filtrado = no respondió (firewall)
+  Rápido (30 puertos)        -F          TCP Connect a los 30 puertos más comunes.
+  Todos los puertos          -p-         Los 65535 puertos TCP. Úsalo con 1-5 equipos.
+  UDP                        -sU         Sondas UDP de verdad: DNS 53, NTP 123,
+                                         NetBIOS 137, SNMP 161, SSDP/UPnP 1900,
+                                         mDNS 5353, TFTP 69, OpenVPN 1194...
+                                           abierto          = respondió (muestra qué)
+                                           cerrado          = "puerto inalcanzable"
+                                           abierto|filtrado = silencio
+  Versiones de servicios     -sV         TCP Connect + identifica lo abierto:
+                                         SSH, servidor HTTP + título de la página,
+                                         FTP, SMTP, POP3, IMAP, VNC, MySQL, Redis...
+                                         HTTPS/TLS: versión TLS, a quién pertenece
+                                           el certificado, emisor, caducidad,
+                                           [autofirmado], y el servidor web de dentro.
+                                         SMB 445: dialecto, si exige firma, versión
+                                           exacta de Windows, nombre y dominio.
+                                         RDP 3389: NLA sí/no + nombre del certificado.
+                                         Puertos raros que no saludan: prueba si
+                                           hablan TLS (paneles web escondidos).
+  Intenso                    -A          Puertos 1-1024 + comunes, versiones,
+                                         nombres NetBIOS/DNS y SO estimado.
+  Lista                      -sL         Solo lista los objetivos y busca su nombre
+                                         DNS. No envía nada a los equipos.
+
+  SISTEMA OPERATIVO (estimado): se deduce del TTL del ping (64 = Linux/
+  Android/Apple, 128 = Windows, 255 = equipos de red), de los puertos
+  abiertos (3389 -> Windows, 62078 -> iPhone, 9100 -> impresora,
+  8008+8009 -> Chromecast...) y del fabricante de la tarjeta de red.
+
+  MAC privada / aleatoria: los móviles modernos inventan una MAC por
+  cada red Wi-Fi; por eso no se puede saber el fabricante.
+
+
+=====================================================================
+ 3. OPCIONES
+=====================================================================
+
+  Velocidad (como -T de nmap). Máximo de conexiones a la vez POR EQUIPO:
+    T1 Sigiloso   1 a la vez, pausa de 0,4 s entre sondas, hasta 3 reintentos
+    T2 Educado    4 a 16, pausa corta, hasta 3 reintentos  (equipos delicados)
+    T3 Normal     10 a 150, hasta 2 reintentos
+    T4 Agresivo   32 a 300, hasta 2 reintentos  (por defecto, ideal en red local)
+    T5 Locura     64 a 800, 1 reintento  (rápido, pero algunos equipos se saturan)
+
+  CÓMO DECIDE abierto / cerrado / filtrado (motor tipo nmap)
+    - Ventana por equipo: empieza con pocas conexiones y sube mientras el
+      equipo responde bien. Si un reintento revela un puerto abierto que
+      se había perdido, la ventana baja a la mitad (el equipo se saturó).
+    - Timeout adaptativo: mide cuánto tarda cada equipo en responder y
+      espera lo justo (más en Wi-Fi lenta, menos en cable).
+    - Reintentos: un puerto que no responde se vuelve a probar, más tarde
+      y esperando el doble, antes de darlo por filtrado.
+    - Límite de RST: muchos routers y Linux limitan cuántos "cerrado" (RST)
+      mandan por segundo; en una ráfaga la mayoría se callan y parecerían
+      filtrados. Si un equipo mezcla cerrados y silencios, EscanearRed prueba
+      despacio una muestra de 12. Si casi todos dicen "cerrado", el equipo
+      limita los RST: esos silencios se cuentan como cerrados (inferido) y
+      se reconfirman uno a uno los puertos comunes para no perder ningún
+      abierto. En el Ticker sale [scan.ratelimit] con los números.
+    - [scan.stats] en el Ticker: puertos, tiempo, velocidad, sondas,
+      reintentos y pérdidas corregidas.
+
+  Sin ping (-Pn)      no hace descubrimiento: escanea los puertos de todos
+                      los objetivos aunque no respondan al ping/ARP.
+  Resolver nombres    busca nombre DNS y NetBIOS de cada equipo (sin esta
+                      opción es como -n en nmap).
+  Recon en vivo       vigila tu red local (ver sección 6).
+
+
+=====================================================================
+ 4. CÓMO ESCRIBIR OBJETIVOS Y PUERTOS
+=====================================================================
+
+  OBJETIVO
+    192.168.1.10                  un equipo
+    192.168.1.0/24                toda la red (254 equipos)
+    10.0.0.0/16                   red grande (máximo /16 = 65536)
+    192.168.1.1-50                rango en el último número
+    192.168.1.200-192.168.2.20    rango completo
+    192.168.1.1, 192.168.1.5      varios, separados por coma o espacio
+    router.lan                    un nombre (se resuelve por DNS)
+
+  PUERTOS (vacío = automático según el tipo)
+    22                    uno
+    22,80,443             varios
+    1-1024                rango
+    8000-                 del 8000 al 65535
+    top                   los ~100 más comunes (UDP: los 15 comunes)
+    all   o   -           los 65535
+    top,3000-3100         combinados
+
+  La barra de abajo muestra el comando nmap equivalente a lo que elegiste.
+
+
+=====================================================================
+ 5. PESTAÑAS, MENÚS Y ATAJOS
+=====================================================================
+
+  Hosts               equipos encontrados: IP, nombre, MAC, fabricante,
+                      SO estimado, TTL, latencia, puertos abiertos.
+                      Amarillo = tu PC, morado = puerta de enlace.
+  Puertos y servicios cada puerto con estado (colores), servicio y versión.
+  Ticker (en vivo)    registro de todo lo que pasa, con etiquetas:
+                        [host.up]        equipo encontrado en un escaneo
+                        [port.open]      puerto abierto
+                        [svc.found]      versión detectada
+                        [endpoint.new]   equipo nuevo en la red (recon)
+                        [endpoint.lost]  equipo que se desconectó
+                        [endpoint.back]  equipo que volvió
+                        [ticker]         resumen cada minuto
+                        [scan.*]         fases del escaneo
+  Salida estilo nmap  informe en texto, para copiar o guardar.
+
+  Barra superior (estilo bettercap): red > tu IP » hosts, puertos,
+  sondas enviadas, tiempo, recon. A la derecha la fase y el %.
+
+  Clic derecho en un equipo: ver sus puertos, escaneo intenso de ese
+  equipo, abrir en el navegador, copiar IP / MAC / fila.
+  Doble clic en un equipo: sus puertos. En un puerto web: el navegador.
+
+  F5          Escanear
+  Esc         Detener escaneo (o quitar el filtro de un equipo)
+  Ctrl+L      Ir al campo Objetivo
+  Ctrl+R      Recon en vivo encendido/apagado
+  Ctrl+1..4   Cambiar de pestaña
+  Ctrl+C      Copiar fila
+  Ctrl+E      Exportar (CSV la pestaña actual; TXT la salida nmap)
+
+
+=====================================================================
+ 6. RECON EN VIVO (el "ticker")
+=====================================================================
+
+  Al activarlo, EscanearRed:
+    - lee la tabla ARP de Windows cada 2 segundos (pasivo, sin tráfico)
+    - pregunta por ARP a toda tu red cada 30 segundos (máx. 1024 IPs)
+    - avisa [endpoint.new] cuando aparece un equipo y [endpoint.lost]
+      cuando lleva más de 75 s sin responder
+    - escribe un resumen [ticker] cada minuto
+
+  Útil para ver quién se conecta a tu Wi-Fi.
+
+  TABLA "HOSTS VISTOS" (abajo en la pestaña Ticker)
+  -------------------------------------------------
+  Guarda un historial de todos los equipos que EscanearRed ha visto
+  alguna vez (por escaneo o por recon), aunque cierres el programa.
+  Un equipo se reconoce por su MAC; si no tiene MAC (otra red), por IP.
+
+    Estado        ● en línea (visto hace menos de 2 min)
+                  ○ hace X min / h / días
+    IP            la última IP que tuvo
+    MAC / Fabricante / Nombre
+    Primera vez   fecha y hora en que apareció por primera vez
+    Última vez    fecha y hora en que se vio por última vez
+    Veces visto   cuántas veces se ha conectado (sube cuando vuelve
+                  después de haber estado desconectado)
+
+  Clic en una columna = ordenar. Clic derecho: escaneo intenso, copiar
+  IP / MAC / fila, "Olvidar este host" o "Borrar todo el historial".
+  Ctrl+C y Ctrl+E (exportar CSV) usan esta tabla si tiene el foco.
+  El botón "Limpiar" NO borra el historial.
+
+  Se guarda en hosts_vistos.tsv junto a EscanearRed.exe (si esa carpeta
+  no deja escribir, en %APPDATA%\EscanearRed\hosts_vistos.tsv). Es texto
+  separado por tabuladores; las fechas van en segundos Unix. Se guarda
+  cada pocos segundos y al cerrar. Para empezar de cero, borra ese
+  archivo con EscanearRed cerrado:
+
+    del hosts_vistos.tsv
+
+
+=====================================================================
+ 7. COMANDOS DE WINDOWS EQUIVALENTES
+=====================================================================
+
+  --- Ver tu IP, máscara y puerta de enlace ---
+
+  Get-NetIPConfiguration
+
+  --- Tabla ARP (equipos que tu PC vio hace poco en la red) ---
+
+  Get-NetNeighbor -AddressFamily IPv4 | Where-Object State -ne Unreachable
+
+  arp -a
+
+  --- Ping a un equipo ---
+
+  Test-Connection 192.168.1.1 -Count 2
+
+  --- Barrido de ping a toda la red (lento, de uno en uno) ---
+
+  1..254 | ForEach-Object { if (Test-Connection "192.168.1.$_" -Count 1 -Quiet) { "192.168.1.$_ activo" } }
+
+  --- Probar si un puerto TCP está abierto ---
+
+  Test-NetConnection 192.168.1.1 -Port 80
+
+  --- Probar varios puertos ---
+
+  22,80,443,445,3389 | ForEach-Object { "$_ : " + (Test-NetConnection 192.168.1.1 -Port $_ -WarningAction SilentlyContinue).TcpTestSucceeded }
+
+  --- Nombre DNS de una IP ---
+
+  Resolve-DnsName 192.168.1.10
+
+  --- Nombre NetBIOS de un equipo Windows ---
+
+  nbtstat -A 192.168.1.10
+
+  --- Si instalas el nmap real (opcional) ---
+
+  winget install --id Insecure.Nmap -e --source winget
+
+  nmap -sn 192.168.1.0/24
+  nmap -sV -T4 192.168.1.10
+  nmap -sU --top-ports 20 192.168.1.1
+
+
+=====================================================================
+ 8. DESINSTALAR
+=====================================================================
+
+  EscanearRed no instala nada: borra la carpeta.
+  Para quitar el compilador:
+
+  winget uninstall --id BrechtSanders.WinLibs.POSIX.MSVCRT

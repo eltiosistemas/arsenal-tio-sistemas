@@ -1,0 +1,147 @@
+=====================================================================
+ EscanearWifi - Comandos detallados
+ Created by @tio.sistemas (TikTok)
+=====================================================================
+
+---------------------------------------------------------------------
+ 1) INSTALAR EL COMPILADOR (una sola vez)
+---------------------------------------------------------------------
+PowerShell:
+
+  winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e
+
+Poner su carpeta bin en el PATH de esta ventana:
+
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+
+Comprobar:
+
+  g++ --version
+
+---------------------------------------------------------------------
+ 2) COMPILAR (forma fácil)
+---------------------------------------------------------------------
+  cd "$env:USERPROFILE\Desktop\EscanearWifi"
+  .\build_mingw.bat
+
+---------------------------------------------------------------------
+ 3) COMPILAR A MANO, PASO POR PASO
+---------------------------------------------------------------------
+  cd "$env:USERPROFILE\Desktop\EscanearWifi"
+  mkdir obj -Force
+
+  # a) Objeto vacío que reemplaza el manifiesto que MinGW mete por su cuenta
+  #    (si no, choca con app.manifest)
+  Set-Content obj\empty.c " "
+  gcc -c obj\empty.c -o obj\default-manifest.o
+
+  # b) Recursos: ícono, wallpaper, manifiesto y versión -> objeto COFF
+  windres app.rc -O coff -o obj\app_res.o
+
+  # c) Compilar y enlazar
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra -Wno-missing-field-initializers main.cpp obj\app_res.o -o EscanearWifi.exe -lwlanapi -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -lole32 -loleaut32 -luuid
+
+Qué significa cada opción:
+  -Bobj\        busca primero en obj\ (para usar el default-manifest.o vacío)
+  -O2           optimizar
+  -std=c++17    versión de C++
+  -municode     el punto de entrada es wWinMain (texto Unicode)
+  -mwindows     programa de ventana, sin consola negra
+  -static       todo dentro del .exe, sin DLLs de MinGW
+  -s            quitar símbolos de depuración (exe más chico)
+  -Wall -Wextra mostrar advertencias
+
+Bibliotecas:
+  -lwlanapi     WiFi: WlanOpenHandle, WlanScan, WlanGetNetworkBssList...
+  -lcomctl32    lista, barra de estado, subclases
+  -lcomdlg32    ventana "Guardar como"
+  -lshell32     utilidades del shell
+  -luxtheme     SetWindowTheme (modo oscuro)
+  -lgdi32       dibujo, fuentes, wallpaper
+  -luser32      ventanas, menús, mensajes
+  -lole32 -loleaut32 -luuid   cargar el wallpaper JPG (OleLoadPicture)
+
+---------------------------------------------------------------------
+ 4) COMPILAR CON VISUAL STUDIO
+---------------------------------------------------------------------
+En "Developer Command Prompt for VS":
+
+  cd %USERPROFILE%\Desktop\EscanearWifi
+  build_msvc.bat
+
+O a mano:
+
+  rc /nologo /fo app.res app.rc
+  cl /nologo /O2 /MT /EHsc /std:c++17 /utf-8 /W3 main.cpp app.res /FeEscanearWifi.exe /link /SUBSYSTEM:WINDOWS /MANIFEST:NO wlanapi.lib comctl32.lib comdlg32.lib shell32.lib uxtheme.lib gdi32.lib user32.lib ole32.lib oleaut32.lib uuid.lib
+
+---------------------------------------------------------------------
+ 5) EJECUTAR
+---------------------------------------------------------------------
+  .\EscanearWifi.exe
+
+No necesita administrador.
+
+Teclas:
+  F5          escanear ahora
+  Ctrl+F      ir al buscador
+  Esc         borrar la búsqueda
+  Ctrl+C      copiar la fila seleccionada
+  Ctrl+S      guardar la lista en .txt
+  Clic en una columna     ordenar (otro clic invierte el orden)
+  Clic derecho en una fila   copiar SSID, BSSID o la fila
+
+Buscador: varias palabras = todas deben aparecer; -palabra = excluir.
+  Ejemplos:   5 ghz         wpa3         -abierta         ralink
+
+---------------------------------------------------------------------
+ 6) COMPROBAR EL .EXE
+---------------------------------------------------------------------
+DLLs que importa (todas son de Windows):
+
+  objdump -p EscanearWifi.exe | Select-String "DLL Name"
+
+Huella SHA256:
+
+  Get-FileHash .\EscanearWifi.exe -Algorithm SHA256
+
+Datos de versión (muestra "Created by @tio.sistemas (TikTok)"):
+
+  (Get-Item .\EscanearWifi.exe).VersionInfo | Format-List
+
+---------------------------------------------------------------------
+ 7) COMANDOS DE WINDOWS PARA COMPARAR RESULTADOS
+---------------------------------------------------------------------
+Todas las redes con su BSSID, señal y canal:
+
+  netsh wlan show networks mode=bssid
+
+Tu conexión actual:
+
+  netsh wlan show interfaces
+
+Tarjeta y lo que soporta (WiFi 5/6, bandas):
+
+  netsh wlan show drivers
+
+Si el servicio WiFi está detenido (PowerShell como admin):
+
+  Start-Service WlanSvc
+
+---------------------------------------------------------------------
+ 8) PROBLEMAS COMUNES
+---------------------------------------------------------------------
+"No se encontró ningún adaptador WiFi"
+    La PC no tiene WiFi, o está desactivado en el Administrador de dispositivos.
+
+"El WiFi está apagado"
+    Activa el WiFi (tecla de avión o el ícono de red de la barra de tareas).
+
+"El servicio ... (WlanSvc) está detenido"
+    Start-Service WlanSvc   (como administrador)
+
+"Windows no deja leer las redes" (error de acceso, Windows 11 24H2+)
+    Configuración > Privacidad y seguridad > Ubicación > activar
+    "Permitir que las aplicaciones de escritorio accedan a la ubicación".
+
+g++ falla con 0xC0000135
+    El PATH apunta al acceso directo de WinGet\Links: usa la carpeta mingw64\bin real (paso 1).

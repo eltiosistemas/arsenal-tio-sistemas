@@ -1,0 +1,52 @@
+ESTEGANOGRAFO - Requisitos
+Created by @tio.sistemas (TikTok)
+==========================================================
+
+PARA USARLO
+- Windows 10 u 11 (64 bits).
+- No necesita instalar nada, ni internet, ni permisos de administrador.
+- Todo se hace en tu PC: nada se sube a ningún lado.
+- Tus llaves se guardan en:  %APPDATA%\Esteganografo\llaves
+
+QUÉ HACE
+1. OCULTAR: mete un mensaje o un archivo dentro de:
+   - Imágenes (PNG, BMP, JPG, GIF, TIFF, WebP): en los bits más bajos de
+     los colores. La foto se ve igual. La salida es PNG (o BMP).
+   - Audio (WAV directo; MP3, M4A, FLAC, WMA... se convierten a WAV):
+     en el bit más bajo de cada muestra. No se oye.
+   - Video (MP4, MOV, MKV, AVI...) y cualquier archivo: se adjunta al
+     final (en MP4/MOV dentro de una caja "free" estándar). Se sigue
+     reproduciendo igual. Caben hasta 512 MB.
+   Con contraseña o llave, las posiciones se reparten al azar según la
+   llave y ni siquiera se puede saber dónde están los datos.
+
+2. EXTRAER: busca solo (prueba todos los métodos) y te da el mensaje o
+   el archivo. Si se ocultó para tu llave pública, usa tu llave sola.
+
+3. CIFRAR ARCHIVOS (cualquier tamaño, por bloques de 1 MB):
+   - Llave normalita (simétrica): contraseña -> AES-256-GCM, con
+     PBKDF2-SHA256 de 310 000 vueltas.
+   - Llave pública / privada: RSA 2048/3072/4096 (OAEP-SHA256) + AES-256-GCM.
+   - Detecta si el archivo cifrado fue modificado o está cortado.
+   - Opción de borrar el original sobrescribiéndolo (pide confirmación).
+
+4. LLAVES: crear tu par, exportar/copiar tu pública (.pem estándar),
+   importar las de tus contactos, respaldar tu privada, firmar archivos
+   (RSA-PSS) y verificar firmas.
+
+5. ANALIZAR: revisa si un archivo esconde algo: datos pegados después
+   del final (PNG/JPG/MP4), ZIP/RAR/PDF metidos dentro, extensión falsa,
+   ataque chi-cuadrado a los bits bajos y vista del plano de bits.
+
+IMPORTANTE
+- WhatsApp, Facebook, Instagram o TikTok recomprimen fotos, audios y
+  videos: eso BORRA lo oculto. Mándalo como DOCUMENTO o en un ZIP.
+- Si olvidas la contraseña o pierdes tu llave privada, NO hay forma de
+  recuperar nada. Respalda tu llave (.tiokey) en un lugar seguro.
+
+PARA COMPILARLO
+- MinGW-w64 (g++ 13 o más nuevo): ejecuta build_mingw.bat
+- o Visual Studio 2022 (consola x64 Native Tools): build_msvc.bat
+- Bibliotecas de Windows: bcrypt, crypt32, windowscodecs (WIC),
+  mfplat/mfreadwrite/mfuuid (Media Foundation), comctl32, comdlg32,
+  shell32, uxtheme, gdi32, msimg32, ole32.

@@ -1,0 +1,103 @@
+﻿=====================================================================
+  EscanearRed - QUÉ NECESITAS PARA COMPILARLO Y USARLO
+=====================================================================
+
+EscanearRed es un escáner de red con modo oscuro (al estilo nmap) más un
+"recon en vivo" que vigila tu red local y avisa cuando un equipo entra
+o sale (al estilo del ticker de bettercap). Un solo .exe, sin instalar.
+
+  IMPORTANTE: escanea solo tu propia red o equipos de los que tengas
+  permiso del dueño. Escanear redes ajenas puede ser ilegal.
+
+
+---------------------------------------------------------------------
+ 1. PARA USARLO (solo el .exe)
+---------------------------------------------------------------------
+
+  - Windows Vista, 7, 8, 8.1, 10 u 11.
+  - NO necesita administrador: ARP, ping, TCP y UDP funcionan como
+    usuario normal.
+  - NO necesita Npcap/WinPcap ni drivers, ni .NET, ni Visual C++
+    Redistributable.
+  - El modo oscuro completo (encabezados, listas desplegables, menús)
+    se ve en Windows 10 (1809 o más nuevo) y 11. En Windows 7/8 la
+    ventana también es oscura pero algunos controles quedan claros.
+
+  Lo que NO hace (y por qué):
+    - Escaneo SYN "sigiloso" (-sS), escaneos FIN/NULL/Xmas y detección
+      de SO por huella TCP: requieren enviar paquetes TCP "crudos" y
+      Windows lo prohíbe sin un driver como Npcap. EscanearRed usa TCP
+      Connect, que es igual de exacto para saber qué puertos hay.
+    - Ataques tipo MITM / ARP spoofing / captura de tráfico de otros:
+      no están incluidos. EscanearRed es solo de reconocimiento.
+
+  Fabricantes de tarjetas de red (opcional):
+    EscanearRed trae una lista corta de fabricantes conocidos. Para
+    reconocer TODOS, descarga el archivo oficial de la IEEE y ponlo
+    junto al .exe con el nombre oui.txt:
+        https://standards-oui.ieee.org/oui/oui.txt
+    (también sirve el archivo "manuf" de Wireshark). Al abrir
+    EscanearRed verás en el Ticker cuántos prefijos cargó.
+
+
+---------------------------------------------------------------------
+ 2. PARA COMPILARLO - Opción A: MinGW-w64 (gratis, la que usé)
+---------------------------------------------------------------------
+
+  winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e --source winget
+
+  Cierra y abre la terminal. Si g++ da el error 0xC0000135:
+
+  $env:Path = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;" + $env:Path
+
+  Luego, en esta carpeta:
+
+  .\build_mingw.bat
+
+  Resultado: EscanearRed.exe (~510 KB, estático).
+
+  OJO: usa la versión "POSIX" de WinLibs (la del comando de arriba).
+  EscanearRed usa std::thread y la versión "win32" de MinGW no lo trae.
+
+
+---------------------------------------------------------------------
+ 3. PARA COMPILARLO - Opción B: Visual Studio
+---------------------------------------------------------------------
+
+  Visual Studio 2019 o 2022 (Community es gratis) con "Desarrollo para
+  el escritorio con C++". Abre "Developer Command Prompt for VS",
+  ve a esta carpeta y ejecuta:
+
+  build_msvc.bat
+
+
+---------------------------------------------------------------------
+ 4. ARCHIVOS DE ESTA CARPETA
+---------------------------------------------------------------------
+
+  main.cpp         Todo el código fuente (C++17 + API Win32)
+  app.manifest     Estilos modernos, DPI, compatibilidad Vista-11
+  app.rc           Incrusta el manifiesto y la info de versión
+  build_mingw.bat  Compilar con MinGW (g++)
+  build_msvc.bat   Compilar con Visual Studio (cl)
+  EscanearRed.exe    El programa ya compilado
+  REQUISITOS.txt   Este archivo
+  COMANDOS.txt     Tipos de escaneo, sintaxis, atajos y comandos
+  hosts_vistos.tsv Historial de "Hosts vistos" (lo crea el programa al
+                   usarlo; si la carpeta es de solo lectura se guarda en
+                   %APPDATA%\EscanearRed). No hace falta para compilar.
+
+
+---------------------------------------------------------------------
+ 5. LIBRERÍAS QUE USA (todas vienen con Windows)
+---------------------------------------------------------------------
+
+  ws2_32     Sockets: TCP Connect, UDP, DNS inverso
+  iphlpapi   ARP (SendARP), ping (IcmpSendEcho), tabla ARP, red local
+  comctl32   Listas
+  comdlg32   Diálogo "Guardar como"
+  shell32    Abrir en el navegador
+  uxtheme    Temas oscuros de Windows 10/11
+  gdi32 / user32 / advapi32   Ventanas, dibujo, sistema
+  secur32    Schannel: negociar TLS para leer certificados y HTTPS
+  crypt32    Leer los datos del certificado (nombre, emisor, caducidad)
