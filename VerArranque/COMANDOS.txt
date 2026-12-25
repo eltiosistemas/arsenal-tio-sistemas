@@ -1,0 +1,175 @@
+=====================================================================
+ VerArranque - Comandos detallados
+ Created by @tio.sistemas (TikTok)
+=====================================================================
+
+---------------------------------------------------------------------
+ 1) INSTALAR EL COMPILADOR (una sola vez)
+---------------------------------------------------------------------
+PowerShell:
+
+  winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e
+
+Poner su carpeta bin en el PATH de esta ventana:
+
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+
+Comprobar:
+
+  g++ --version
+
+---------------------------------------------------------------------
+ 2) COMPILAR (forma fácil)
+---------------------------------------------------------------------
+  cd "$env:USERPROFILE\Desktop\VerArranque"
+  .\build_mingw.bat
+
+---------------------------------------------------------------------
+ 3) COMPILAR A MANO, PASO POR PASO
+---------------------------------------------------------------------
+  cd "$env:USERPROFILE\Desktop\VerArranque"
+  mkdir obj -Force
+
+  # a) Objeto vacío que reemplaza el manifiesto que MinGW mete por su cuenta
+  Set-Content obj\empty.c " "
+  gcc -c obj\empty.c -o obj\default-manifest.o
+
+  # b) Recursos: ícono, wallpaper, manifiesto y versión
+  windres app.rc -O coff -o obj\app_res.o
+
+  # c) Compilar y enlazar
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-function main.cpp obj\app_res.o -o VerArranque.exe -lwintrust -lcrypt32 -lbcrypt -lversion -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid
+
+Opciones:
+  -Bobj\        busca primero en obj\ (usa el default-manifest.o vacío)
+  -O2           optimizar
+  -std=c++17    versión de C++
+  -municode     punto de entrada wWinMain (Unicode)
+  -mwindows     programa de ventana, sin consola
+  -static       todo dentro del .exe
+  -s            sin símbolos de depuración
+  -Wno-unused-function   comun.h es compartido y trae funciones que aquí no se usan
+
+Bibliotecas:
+  -lwintrust    WinVerifyTrust y catálogos (firma digital)
+  -lcrypt32     nombre del firmante del certificado
+  -lbcrypt      SHA256
+  -lversion     fabricante y descripción del archivo
+  -ladvapi32    registro, servicios, SIDs de usuarios
+  -lole32 -loleaut32 -luuid   COM: tareas programadas, WMI, accesos directos, wallpaper
+  -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32   ventana, lista, modo oscuro
+
+---------------------------------------------------------------------
+ 4) COMPILAR CON VISUAL STUDIO
+---------------------------------------------------------------------
+En "Developer Command Prompt for VS":
+
+  cd %USERPROFILE%\Desktop\VerArranque
+  build_msvc.bat
+
+---------------------------------------------------------------------
+ 5) EJECUTAR
+---------------------------------------------------------------------
+  .\VerArranque.exe
+
+Como administrador (ve WMI, tareas protegidas y otros usuarios):
+
+  Start-Process .\VerArranque.exe -Verb RunAs
+
+Teclas y ratón:
+  F5                 volver a escanear
+  Ctrl+F / Esc       buscador / borrar búsqueda
+  Ctrl+C             copiar todos los datos de la fila
+  Ctrl+S             guardar el reporte forense .txt
+  Doble clic         abrir la ubicación: Editor del Registro en esa clave,
+                     la carpeta Inicio con el archivo marcado, o el Programador de tareas
+  Clic derecho       abrir carpeta del archivo, propiedades, calcular SHA256,
+                     buscar en VirusTotal, copiar ruta o comando
+  Clic en columna    ordenar
+
+Casillas:
+  "Ocultar lo de Microsoft"  esconde lo firmado por Microsoft que no tiene señales raras
+                             (igual que la opción de Autoruns). Desmárcala para verlo todo.
+  "Solo sospechosos"         deja solo ALTO y MEDIO.
+
+Exportar:
+  Reporte forense (.txt)   cada entrada con todos sus datos, agrupadas por riesgo
+  Tabla para Excel (.csv)  separado por punto y coma, con SHA256 si lo calculaste
+
+---------------------------------------------------------------------
+ 6) COMANDOS DE WINDOWS PARA COMPARAR RESULTADOS
+---------------------------------------------------------------------
+Registro Run (máquina y usuario):
+
+  Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+  Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+  Get-ItemProperty 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+
+Lo que Windows considera "programas de inicio":
+
+  Get-CimInstance Win32_StartupCommand | Format-Table Name, Command, Location -AutoSize
+
+Carpetas Inicio:
+
+  explorer shell:startup
+  explorer shell:common startup
+
+Winlogon:
+
+  Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' | Select Shell, Userinit
+
+Servicios automáticos que no son de Microsoft:
+
+  Get-CimInstance Win32_Service -Filter "StartMode='Auto'" | Where-Object { $_.PathName -notmatch '\\Windows\\' } | Format-Table Name, State, PathName -AutoSize
+
+Drivers:
+
+  driverquery /v
+
+Tareas programadas fuera de \Microsoft\:
+
+  Get-ScheduledTask | Where-Object TaskPath -notlike '\Microsoft\*' | Format-Table TaskPath, TaskName, State -AutoSize
+  schtasks /query /fo LIST /v
+
+IFEO (secuestro de programas):
+
+  Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options' | Get-ItemProperty | Where-Object Debugger | Select PSChildName, Debugger
+
+Persistencia WMI (como administrador):
+
+  Get-CimInstance -Namespace root\subscription -ClassName __EventFilter
+  Get-CimInstance -Namespace root\subscription -ClassName CommandLineEventConsumer
+  Get-CimInstance -Namespace root\subscription -ClassName __FilterToConsumerBinding
+
+Firma y huella de un archivo:
+
+  Get-AuthenticodeSignature 'C:\ruta\archivo.exe'
+  Get-FileHash 'C:\ruta\archivo.exe' -Algorithm SHA256
+
+Sysinternals (si lo tienes en Desktop\SysinternalsSuite):
+
+  & "$env:USERPROFILE\Desktop\SysinternalsSuite\autorunsc64.exe" -a * -s -h -m -accepteula
+
+---------------------------------------------------------------------
+ 7) COMPROBAR EL .EXE
+---------------------------------------------------------------------
+  objdump -p VerArranque.exe | Select-String "DLL Name"
+  Get-FileHash .\VerArranque.exe -Algorithm SHA256
+  (Get-Item .\VerArranque.exe).VersionInfo | Format-List
+
+---------------------------------------------------------------------
+ 8) PROBLEMAS COMUNES
+---------------------------------------------------------------------
+"WMI: acceso denegado" o faltan tareas
+    Ábrelo como administrador (botón "Reiniciar como admin").
+
+Muchas entradas BAJO "el archivo ya no existe"
+    Son restos de programas desinstalados o de herramientas que borran partes de
+    Windows. No ejecutan nada, pero son útiles en un análisis forense.
+
+El doble clic abre el Editor del Registro en otra clave
+    VerArranque escribe la clave en "LastKey" de regedit y lo abre con -m (ventana nueva).
+    Si Windows pide permiso de administrador para regedit, acéptalo.
+
+g++ falla con 0xC0000135
+    El PATH apunta al acceso directo de WinGet\Links: usa la carpeta mingw64\bin real (paso 1).

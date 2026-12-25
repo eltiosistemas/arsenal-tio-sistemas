@@ -1,0 +1,55 @@
+REPETIDOR - qué necesitas para compilarlo
+Created by @tio.sistemas (TikTok)
+==========================================
+
+COMPILADOR (el que se usó)
+  MinGW-w64 de WinLibs (g++ 16), instalado con:
+      winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  Alternativa: Visual Studio 2019/2022 con "Desarrollo para el escritorio con C++"
+  (usa build_msvc.bat desde "Developer Command Prompt").
+
+ARCHIVOS DE LA CARPETA
+  main.cpp         ventana: pestañas, editor de petición, respuesta coloreada,
+                   análisis de seguridad, historial, decodificador
+  paneles.h        pestañas Proxy y Mapa del sitio (lista, interceptación,
+                   árbol, dibujo GDI+ radial/árbol con zoom y arrastre)
+  red.h            motor: sockets, TLS cliente y servidor (SChannel), HTTP/1.1,
+                   chunked, gzip/deflate propio, redirecciones, curl <-> petición
+  proxy.h          proxy local 127.0.0.1 para navegadores: HTTP, CONNECT,
+                   descifrado HTTPS (MITM con CA propia), WebSocket, interceptar,
+                   abrir Chrome/Edge/Brave/Opera/Vivaldi/Firefox ya configurados
+  ca.h             CA propia: claves RSA-2048 guardadas en el almacén de claves
+                   de tu usuario (NCrypt), certificado por sitio firmado al vuelo
+  spider.h         araña: robots.txt, sitemap.xml, enlaces HTML/JS/CSS, formularios
+  sitemap.h        estructura del sitio (origen -> carpetas -> archivos)
+  comun.h          utilidades comunes (texto, UTF-8, portapapeles...)
+  ui_oscuro.h      modo oscuro + wallpaper difuminado
+  app.rc           icono, wallpaper, versión y manifiesto
+  app.manifest     estilos visuales, DPI, sin pedir administrador
+  app.ico / wallpaper.jpg
+  build_mingw.bat / build_msvc.bat
+
+BIBLIOTECAS DE WINDOWS (vienen con el compilador, no se instala nada)
+  ws2_32     sockets (TCP, IPv4/IPv6, DNS con GetAddrInfoW)
+  secur32    SChannel: el TLS de Windows (InitializeSecurityContext,
+             EncryptMessage, DecryptMessage)
+  crypt32    validar el certificado del servidor (cadena + nombre)
+  bcrypt     MD5 / SHA-1 / SHA-256 del decodificador
+  ncrypt     claves de la CA del proxy (CNG, Microsoft Software Key Storage)
+  gdiplus    dibujo con antialias del mapa del sitio
+  crypt32    también crea y firma los certificados (CryptSignAndEncodeCertificate)
+  comctl32, uxtheme, gdi32, msimg32, user32, shell32, comdlg32, ole32, advapi32
+  Msftedit.dll (RichEdit) para la respuesta coloreada: viene con Windows.
+
+WINDOWS COMPATIBLES
+  Windows 7 SP1 en adelante (64 bits). El modo oscuro de barras y títulos
+  necesita Windows 10 1809+.
+  TLS: Windows 10 negocia hasta TLS 1.2; Windows 11 también TLS 1.3.
+
+NO HACE FALTA
+  Ni administrador, ni OpenSSL, ni libcurl, ni zlib: todo es Windows + código propio.
+
+POR QUÉ SOCKETS A MANO Y NO WinHTTP
+  WinHTTP "arregla" la petición (reordena cabeceras, añade otras, rechaza
+  peticiones mal formadas). Un repetidor tiene que mandar EXACTAMENTE lo que
+  escribes, igual que el Repeater de Burp, para probar cosas raras.

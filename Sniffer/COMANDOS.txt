@@ -1,0 +1,94 @@
+=====================================================================
+  SNIFFER - Todos los comandos, explicados
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+1) COMPILADOR (una vez)
+----------------------
+  winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+  g++ --version
+
+2) COMPILAR
+-----------
+  cmd /c build_mingw.bat   (desde la carpeta de la herramienta)
+
+  Por dentro:
+  windres app.rc -O coff -o obj\app_res.o
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra ^
+      main.cpp obj\app_res.o -o Sniffer.exe ^
+      -liphlpapi -lws2_32 -lversion -lcomctl32 -lcomdlg32 -lshell32 -luxtheme ^
+      -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid -lmsimg32
+     -lws2_32    sockets (raw, WSARecvMsg)
+     -liphlpapi  interfaces y tablas TCP/UDP con PID
+
+3) FILTROS (botón "?" en el programa)
+------------------------------------
+  dns  tls  http  quic  tcp  udp  icmp  dhcp  mdns  llmnr  nbns  ssdp  ntp  igmp
+  ip:8.8.8.8         ese equipo (origen o destino)
+  ip:192.168.0       toda esa red
+  port:443           puerto
+  proc:chrome        programa
+  host:google        sitio (por DNS, TLS o HTTP)
+  len:>1000          tamaño  (también len:<100  len:100..500)
+  entrada  salida    dirección
+  syn  rst  fin      flags TCP       ipv4  ipv6
+  !ssdp              excluir
+  dns|tls            uno u otro
+  texto              busca en toda la fila
+
+  Ejemplos:
+    proc:chrome tls          a qué sitios se conecta Chrome
+    dns !mdns                consultas DNS normales
+    salida !ip:192.168       lo que sale hacia internet
+    tcp rst                  conexiones rechazadas / cortadas
+    http                     tráfico SIN cifrar (se puede leer todo)
+
+4) TECLAS
+---------
+  Ctrl+E  iniciar / detener          Ctrl+L  limpiar
+  Ctrl+F  ir al filtro               Esc     borrar el filtro
+  Ctrl+S  guardar .pcap              Ctrl+O  abrir .pcap
+  Ctrl+T o doble clic  seguir la conversación (Esc la cierra)
+  Ctrl+C  copiar la fila
+  Clic derecho: filtrar por conversación / programa / IP / protocolo / sitio,
+                copiar detalle o hex, abrir la ubicación del programa.
+
+5) MODO PRUEBA SIN VENTANA (como administrador)
+----------------------------------------------
+  Start-Process .\Sniffer.exe -ArgumentList '/selftest C:\prueba.txt 15' -Wait
+  Get-Content C:\prueba.txt
+
+  Captura 15 segundos y escribe: interfaces, sockets, paquetes por protocolo,
+  bytes por programa, dominios, cuántos paquetes pasa cada filtro, los
+  primeros paquetes, y guarda C:\prueba.txt.pcap y lo vuelve a abrir para
+  comprobar que el .pcap está bien ("iguales=N de N").
+
+  Generar tráfico mientras tanto:
+  Resolve-DnsName github.com -DnsOnly
+  Invoke-WebRequest https://www.wikipedia.org -UseBasicParsing | Out-Null
+  Invoke-WebRequest http://neverssl.com -UseBasicParsing | Out-Null
+  ping -n 2 1.1.1.1 ;  ping -6 -n 2 2001:4860:4860::8888
+
+6) SI EL FIREWALL DE WINDOWS ESTÁ ENCENDIDO
+------------------------------------------
+  Permitir el programa (como administrador):
+  New-NetFirewallRule -DisplayName "Sniffer" -Direction Inbound -Program "C:\Herramientas\Sniffer\Sniffer.exe" -Action Allow
+
+  Quitar la regla:
+  Remove-NetFirewallRule -DisplayName "Sniffer"
+
+7) ABRIR LA CAPTURA EN WIRESHARK
+-------------------------------
+  Guardar .pcap en Sniffer y abrirlo en Wireshark (tipo de enlace "Raw IP").
+  Al revés: un .pcapng de Wireshark hay que guardarlo como "pcap" primero
+  (Archivo > Guardar como > Wireshark/tcpdump - pcap).
+
+8) COMANDOS DE WINDOWS RELACIONADOS
+----------------------------------
+  netstat -ano                       conexiones con PID
+  Get-NetTCPConnection | Sort RemoteAddress
+  Get-DnsClientCache                 caché DNS de Windows
+  ipconfig /displaydns   ipconfig /flushdns
+  pktmon start --capture ; pktmon stop ; pktmon etl2pcap PktMon.etl
+                                     (captura nativa de Windows 10, a pcapng)

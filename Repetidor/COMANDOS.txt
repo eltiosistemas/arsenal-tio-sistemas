@@ -1,0 +1,179 @@
+REPETIDOR - comandos y uso detallado
+Created by @tio.sistemas (TikTok)
+==========================================
+
+1) COMPILAR
+-----------
+PowerShell (con WinLibs instalado por winget):
+
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+  cmd /c build_mingw.bat   (desde la carpeta de la herramienta)
+
+Lo que hace el .bat, paso a paso:
+  windres app.rc -O coff -o obj\app_res.o
+  g++ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra ^
+      main.cpp obj\app_res.o -o Repetidor.exe ^
+      -lbcrypt -lws2_32 -lsecur32 -lcrypt32 -lncrypt -lgdiplus -lversion -lcomctl32 -lcomdlg32 ^
+      -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid -lmsimg32
+
+  -municode    entrada wWinMain (Unicode)
+  -mwindows    programa de ventana, sin consola
+  -static      no depende de DLL de MinGW: el .exe funciona en cualquier PC
+  -s           quita símbolos (exe más pequeño)
+
+Con Visual Studio: abrir "x64 Native Tools Command Prompt" y ejecutar build_msvc.bat
+
+
+2) ABRIR
+--------
+  Repetidor.exe                              abre las pestañas de la última vez
+  Repetidor.exe https://sitio.com/api?x=1    añade una pestaña con esa URL
+  Repetidor.exe "curl 'https://...' -H ..."  añade una pestaña desde un curl
+
+
+3) USO (pestaña Repetidor)
+--------------------------
+  - Escribe la petición HTTP cruda a la izquierda:
+        POST /login HTTP/1.1
+        Host: sitio.com
+        Content-Type: application/json
+
+        {"user":"a","pass":"b"}
+  - "Desde URL / curl...": pega una URL o un curl. En Chrome/Firefox:
+        F12 -> Red (Network) -> clic derecho en la petición -> Copiar como cURL (bash)
+    Rellena solo el destino (host, puerto, HTTPS).
+  - Ctrl+Enter o "Enviar". Se manda tal cual lo escribiste.
+  - "Content-Length auto": corrige solo esa cabecera al tamaño real del cuerpo
+    (desmárcalo para mandar un Content-Length falso a propósito).
+  - "Ignorar certificado": para sitios de prueba con certificado autofirmado.
+  - "Seguir redirecciones": sigue 301/302/303/307/308 (hasta 10). Si cambia de
+    dominio, no reenvía Cookie ni Authorization.
+  - Cambia algo y reenvía: cada envío queda en el historial de la pestaña (◀ ▶).
+  - "+ Nueva" duplica la pestaña actual para probar variantes en paralelo.
+  - "Copiar como curl": la petición actual como comando curl.
+
+  Pestañas de la respuesta:
+    Respuesta   estado, cabeceras y cuerpo coloreados (gzip/deflate descomprimido)
+    Seguridad   falta HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy,
+                Permissions-Policy; cookies sin HttpOnly/Secure/SameSite;
+                versiones expuestas (Server, X-Powered-By); CORS abierto
+    Cuerpo      solo el cuerpo (JSON bonito opcional)
+    Hex         los bytes recibidos tal cual
+    Info        IP, versión TLS y cifrado, certificado (emisor, caducidad,
+                validez), tiempos DNS / TCP / TLS / espera / descarga,
+                y la petición exacta que salió
+  Clic derecho en la respuesta: copiar, copiar cuerpo, guardar cuerpo como archivo.
+  "Ajustar líneas": para HTML o JS minificado en una sola línea.
+
+  Notas:
+    - Brotli (br) no está soportado: quita "br" de Accept-Encoding.
+    - Respuesta máxima: 64 MB. Se muestran hasta 1,5 MB (guárdala para ver todo).
+    - Solo HTTP/1.1 (como el Repeater clásico).
+
+
+3b) PROXY (pestaña "Proxy (navegador)")
+---------------------------------------
+  El proxy arranca solo al abrir el programa: 127.0.0.1:8080 (cámbialo en
+  "Puerto" con el proxy detenido). Solo escucha en tu PC, no en la red.
+
+  Forma rápida: elige el navegador y pulsa "Abrir navegador".
+    - Chrome, Edge, Brave, Opera, Vivaldi: se abre con un PERFIL APARTE
+      (tu navegador normal no se toca) que ya usa el proxy y confía en la CA
+      del Repetidor solo para ese perfil (no instala nada en Windows).
+    - Firefox: perfil aparte con el proxy puesto. En la página que sale
+      (http://repetidor/) descarga el certificado y marca
+      "Confiar en esta CA para identificar sitios web".
+  Cualquier otro navegador o programa: proxy HTTP y HTTPS = 127.0.0.1 : 8080
+  y abre http://repetidor/ para bajar el certificado (ca.crt).
+
+  "Descifrar HTTPS": si está marcado, el proxy abre el HTTPS y ves todo; si no,
+  solo ve el destino (túnel). "Certificado CA ▾":
+      Guardar el certificado (.crt)  -> para importarlo a mano
+      Instalar en Windows            -> lo pone en las raíces de TU usuario
+                                        (Windows pide confirmación)
+      Quitar de Windows              -> deshace lo anterior
+      Crear una CA nueva             -> invalida la anterior
+  Para quitarla a mano: certmgr.msc -> Entidades de certificación raíz de
+  confianza -> Certificados -> "Repetidor CA" -> Eliminar.
+
+  Historial: cada petición con método, host, ruta, estado, tamaño, tipo y ms.
+    - Filtro de texto (Ctrl+F) y "Ocultar imágenes, CSS, JS y túneles".
+    - Doble clic o Ctrl+R: "Enviar al Repetidor" (pestaña nueva lista para editar).
+    - Clic derecho: Enviar al Repetidor, Spider desde aquí, Copiar URL, Copiar curl.
+  "Interceptar": cada petición del navegador se para; la editas y pulsas
+    "Reenviar" (Ctrl+Enter) o "Descartar". Imágenes, CSS, JS y fuentes pasan
+    solas. "Soltar todo y apagar" libera las que esperan.
+
+
+3c) MAPA DEL SITIO + SPIDER (pestaña "Mapa del sitio")
+------------------------------------------------------
+  El mapa se llena solo con lo que navegas por el proxy y con el spider.
+  Spider: escribe la URL y pulsa "Spider" (o Enter).
+    Profundidad  niveles de enlaces a seguir (5)
+    Páginas      máximo de páginas a descargar (300)
+    Hilos        peticiones a la vez (4, máx. 12)
+    Pausa ms     espera entre peticiones de cada hilo (para no cargar el servidor)
+    Incluir subdominios / Respetar robots.txt / Buscar rutas en JavaScript
+    Cookie       para recorrer zonas con sesión (pega el valor de la cookie)
+  Solo hace GET; nunca envía formularios (los apunta como "formulario").
+  No sigue enlaces de "logout/salir", ni otros dominios (los cuenta como externos).
+  Lee robots.txt y sitemap.xml y los añade al mapa.
+
+  Izquierda: árbol. Derecha, "Estructura (dibujo)":
+    Radial / Árbol    dos formas de dibujar la web
+    rueda = zoom, arrastrar = mover, doble clic = plegar/desplegar,
+    clic = seleccionar, clic derecho = menú, "Ajustar" = volver a encuadrar.
+    Colores: verde 2xx, cian 3xx, naranja 4xx, rojo 5xx/error, morado
+    formulario, gris sin visitar. Las carpetas con más de 40 elementos salen
+    plegadas (borde amarillo, "+N").
+  "Detalle": petición y respuesta de la página elegida; "Enviar al Repetidor".
+  "Exportar...": el árbol en un .txt con estados y parámetros.
+
+
+4) DECODIFICADOR
+----------------
+  URL codificar/decodificar, Base64 (también la variante url-safe de JWT),
+  HTML (&lt; &#39; ...), hex, \u y \x, JWT (cabecera, carga, fechas exp/iat/nbf,
+  aviso si alg=none), MD5 / SHA-1 / SHA-256, contar caracteres/bytes/líneas.
+  "Usar la salida como entrada" para encadenar (ej.: URL -> Base64 -> JWT).
+
+
+5) TECLAS
+---------
+  Ctrl+Enter     enviar
+  Esc            cancelar el envío
+  Ctrl+T         nueva pestaña (copia de la actual)
+  Ctrl+W         cerrar pestaña
+  Ctrl+F         buscar en la respuesta (Enter = siguiente)
+  Alt+← / Alt+→  historial de envíos
+  Ctrl+A         seleccionar todo
+
+
+6) MODO PRUEBA (sin ventana)
+----------------------------
+  Repetidor.exe /selftest informe.txt https://example.com/ L:https://httpbin.org/redirect/3 k:https://self-signed.badssl.com/
+      L:  sigue redirecciones     k:  ignora el certificado
+      @archivo.txt  lee la URL o el curl desde un archivo
+  Repetidor.exe /inflate entrada.gz salida.bin [gzip|deflate]
+  Repetidor.exe /proxyserve 8899 60 informe.txt
+      proxy sin ventana durante 60 s (para antes si existe informe.txt.stop);
+      al terminar escribe el historial y el mapa en informe.txt
+  Repetidor.exe /spidertest https://books.toscrape.com/ informe.txt 60 4
+      spider sin ventana: URL, informe, páginas, hilos
+
+  Probado: example.com, neverssl.com, httpbin (gzip, deflate, chunked, 3 redirecciones,
+  404, POST JSON), google.com (235 KB gzip+chunked), badssl.com (autofirmado,
+  caducado, otro dominio: detectados), servidor local (20 MB con SHA-256 exacto,
+  PUT de 5 MB desde curl), 144 casos de gzip/zlib/deflate iguales a Python.
+
+
+7) ARCHIVOS QUE CREA
+--------------------
+  %LOCALAPPDATA%\tio.sistemas\Repetidor\sesion.txt   pestañas guardadas
+  HKCU\Software\tio.sistemas\Repetidor               opciones marcadas
+  %LOCALAPPDATA%\tio.sistemas\Repetidor\ca.cer       certificado de la CA del proxy
+  %LOCALAPPDATA%\tio.sistemas\Repetidor\perfil-*     perfiles de "Abrir navegador"
+  Claves "tio.sistemas-Repetidor-CA-v1" y "...-Hoja-v1" en el almacén de claves
+  de tu usuario (no se exportan; "Crear una CA nueva" las reemplaza).
+
+Úsalo solo contra sitios tuyos o con permiso.

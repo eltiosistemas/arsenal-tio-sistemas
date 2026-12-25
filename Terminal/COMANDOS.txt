@@ -1,0 +1,22 @@
+﻿ATAJOS
+  Ctrl+Mayus+E  dividir lado a lado         Ctrl+Mayus+O  dividir arriba/abajo   (tambien Alt+Mayus+ + / -)
+  Alt+flechas   ir a otro panel             Ctrl+Mayus+flechas  cambiar tamano del panel
+  Ctrl+Mayus+X  ampliar/restaurar panel     Ctrl+Mayus+W  cerrar panel           Ctrl+Mayus+B  transmitir a todos
+  Ctrl+Mayus+T  pestana nueva               Ctrl+Tab, Ctrl+RePag/AvPag  cambiar   Alt+1..9  ir a pestana
+  Ctrl+Mayus+RePag/AvPag  mover pestana     Ctrl+Mayus+N  ventana nueva           Ctrl+Mayus+R  reiniciar shell
+  Ctrl+C  copia si hay seleccion (si no, interrumpe)    Ctrl+V / Ctrl+Mayus+V  pegar    clic central  pegar
+  Ctrl+Mayus+F  buscar en el historial (Enter / Mayus+Enter siguiente/anterior, Esc cerrar)
+  Ctrl+Mayus+A  seleccionar todo            Ctrl+Mayus+K  limpiar pantalla e historial
+  Mayus+RePag/AvPag/Inicio/Fin  moverse por el historial      rueda del raton  historial
+  Ctrl+Mayus+S  siguiente esquema           Ctrl+rueda, Ctrl+= / Ctrl+- / Ctrl+0  tamano de letra
+  F11 o Alt+Enter  pantalla completa
+  Raton: arrastrar = seleccionar, Alt+arrastrar = bloque, doble clic = palabra, triple = linea,
+         Mayus+clic = extender, Ctrl+clic = abrir enlace, clic derecho = menu
+
+LINEA DE COMANDOS
+  Terminal.exe [carpeta]          abre en esa carpeta
+  Terminal.exe /perfil N          abre con la shell N (0 = la primera de la lista)
+  Terminal.exe /diseno N          abre ya dividida: 1 dos columnas, 2 dos filas, 3 tres columnas,
+                                  4 cuadricula 2x2, 5 uno grande + 2, 6 principal + consola abajo
+  Terminal.exe /ejecutar "comando" salida.txt ["teclas\r"]   corre sin ventana y guarda la pantalla
+  Terminal.exe /vt entrada.bin salida.txt [cols filas]        prueba el interprete de secuencias

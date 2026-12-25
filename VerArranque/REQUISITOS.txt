@@ -1,0 +1,89 @@
+=====================================================================
+ VerArranque - Qué necesitas para compilarlo y usarlo
+ Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+Lista TODO lo que se inicia solo cuando prendes la PC o inicias sesión,
+al estilo de Autoruns de Sysinternals, y marca lo sospechoso.
+SOLO LEE: no borra, no desactiva y no cambia nada del sistema.
+
+Lugares que revisa (categorías):
+  Registro (Run)      Run, RunOnce, RunServices, Policies\Explorer\Run, en HKLM
+                      (64 y 32 bits) y en cada usuario cargado (HKCU / HKU)
+  Carpeta Inicio      la de cada perfil de usuario y la común (resuelve los .lnk)
+  Winlogon y shell    Shell, Userinit, Taskman, AppSetup, Shell del usuario,
+                      Windows\Load y Windows\Run, AutoRun de cmd.exe
+  Servicios           automáticos (y retrasados), con la ServiceDll de los svchost
+  Drivers             de arranque, de sistema y automáticos
+  Tareas programadas  todas, con disparadores (AL ARRANCAR, AL INICIAR SESIÓN...),
+                      usuario, autor, última ejecución, carpeta de trabajo y si es oculta
+  Secuestro (IFEO)    Image File Execution Options: Debugger, VerifierDlls y
+                      SilentProcessExit (técnicas para reemplazar programas)
+  DLLs inyectadas     AppInit_DLLs, paquetes LSA, monitores de impresión, ayudantes NetSh
+  BootExecute         lo que corre antes de que arranque Windows
+  Active Setup        StubPath de cada componente
+  WMI                 consumidores de eventos (persistencia sin archivos)
+
+Para cada entrada muestra:
+  Riesgo, categoría, nombre, estado (habilitado, deshabilitado y desde cuándo,
+  en ejecución...), archivo real que se ejecuta (la DLL de rundll32, el script de
+  wscript/powershell...), firma digital, fabricante, motivo, fecha del archivo,
+  fecha de la última modificación de la clave del registro / tarea, ubicación y comando.
+
+Cómo decide el riesgo:
+  ALTO   comando oculto/codificado (powershell -enc, iex, DownloadString...),
+         se ejecuta desde Temp / Descargas / Pública, Shell o Userinit cambiados,
+         IFEO Debugger, AppInit_DLLs activo, consumidores WMI
+  MEDIO  archivo sin firma digital válida, ventana oculta, scripts (.vbs .ps1 .bat...),
+         mshta/wscript/rundll32 con cosas raras, tarea oculta, archivo oculto en Inicio
+  BAJO   el archivo ya no existe o la clase COM no está registrada (entradas huérfanas)
+  OK     firmado y sin señales raras
+"MEDIO" o "ALTO" no significa que sea un virus: significa que conviene revisarlo.
+
+PARA USARLO
+-----------
+- Windows 7, 8, 8.1, 10 u 11 (64 bits)
+- Funciona sin administrador, pero CON administrador ve además WMI, tareas
+  protegidas y el registro de otros usuarios. Usa el botón "Reiniciar como admin".
+- El .exe es estático: no necesita DLLs extra ni Visual C++ Redistributable.
+
+PARA COMPILARLO (opción 1: MinGW-w64, la que se usó)
+-----------------------------------------------------
+- MinGW-w64 de WinLibs (g++ 16.2.0):
+    winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e
+- Doble clic en build_mingw.bat (o ver COMANDOS.txt)
+
+PARA COMPILARLO (opción 2: Visual Studio)
+-----------------------------------------
+- Visual Studio 2019/2022 o Build Tools, con "Desarrollo para el escritorio con C++"
+- En "Developer Command Prompt for VS": build_msvc.bat
+
+ARCHIVOS
+--------
+  main.cpp          Ventana, recolección de todas las categorías, riesgo, exportar
+  firma.h           Firma digital (Authenticode y catálogos), fabricante, SHA256,
+                    y análisis del comando (qué archivo se ejecuta de verdad)
+  comun.h           Cabeceras, utilidades y WMI
+  ui_oscuro.h       Modo oscuro y wallpaper difuminado (igual que tus otras herramientas)
+  app.rc            Ícono, wallpaper y datos de versión
+  app.manifest      Estilo visual, sin pedir admin al abrir, compatible con Windows 7 a 11
+  app.ico           Logo del ojo
+  wallpaper.jpg     Fondo de la lista
+  build_mingw.bat   Compilar con MinGW
+  build_msvc.bat    Compilar con Visual Studio
+  VerArranque.exe   El programa ya compilado
+
+API DE WINDOWS QUE USA
+----------------------
+  Registro         RegOpenKeyExW, RegEnumValueW, RegEnumKeyExW, RegQueryInfoKeyW (fecha de la clave)
+  Usuarios         OpenProcessToken, ConvertSidToStringSidW, LookupAccountSidW (HKEY_USERS)
+  Carpetas         SHGetFolderPathW, FindFirstFileW, IShellLinkW (destino de los .lnk)
+  Servicios        OpenSCManagerW, EnumServicesStatusExW, QueryServiceConfigW
+  Tareas           ITaskService, ITaskFolder, IRegisteredTask, IExecAction, IComHandlerAction (COM)
+  WMI              IWbemLocator / IWbemServices en ROOT\subscription
+  Firma            WinVerifyTrust, CryptCATAdmin* (catálogos de Windows), CertGetNameStringW
+  Archivo          GetFileAttributesExW, GetFileVersionInfoW, VerQueryValueW
+  SHA256           BCryptOpenAlgorithmProvider, BCryptHashData, BCryptFinishHash
+  Hilos            CreateThread + PostMessageW (la ventana nunca se congela)

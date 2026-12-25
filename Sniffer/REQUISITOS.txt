@@ -1,0 +1,78 @@
+=====================================================================
+  SNIFFER - Qué necesitas para compilarlo y usarlo
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+Un "Wireshark ligero" que NO necesita instalar drivers (ni Npcap ni WinPcap):
+- Captura en vivo todo el tráfico IP de la PC (IPv4 e IPv6), entrada y salida.
+- Dice QUÉ PROGRAMA mandó/recibió cada paquete (chrome.exe, svchost.exe...).
+  Eso Wireshark no lo hace.
+- Decodifica: TCP (flags SYN/ACK/FIN/RST), UDP, ICMP/ICMPv6, DNS, mDNS, LLMNR,
+  NetBIOS, TLS (saca el nombre del sitio del Client Hello = SNI), HTTP,
+  QUIC, DHCP (MAC y nombre del equipo), SSDP, NTP, IGMP.
+- Panel de detalle por capas + volcado hexadecimal.
+- "Seguir conversación": junta todos los paquetes TCP/UDP de una conexión y
+  muestra el contenido (en HTTP se ve la petición y la página completa).
+- Pestaña Conversaciones: cada conexión con programa, sitio, bytes enviados
+  y recibidos.
+- Pestaña Dominios: todos los sitios visitados (por DNS, SNI o HTTP), qué
+  programa los pidió y a qué IPs resolvieron.
+- Filtros al vuelo: dns, tls, proc:chrome, ip:8.8.8.8, port:443, host:google...
+- Guarda .pcap (se abre en Wireshark) y abre .pcap de Wireshark/tcpdump.
+- Tarjetas: paquetes, tráfico en vivo (gráfica), protocolos y programas.
+
+PROBADO EN ESTA PC (24/12/2026)
+-------------------------------
+  10 sockets en 5 interfaces (Wi-Fi, 2 Ethernet, 2 VMware), IPv4 + IPv6.
+  Detectó: DNS por IPv6 al DNS del proveedor (incluso "NO EXISTE"),
+  TLS de www.google.com y wikipedia.org con el programa correcto
+  (powershell.exe), HTTP de neverssl.com con la página entera en
+  "seguir conversación", ping IPv4 e IPv6, QUIC de Chrome.
+  .pcap guardado y vuelto a abrir: 330 de 330 paquetes idénticos.
+
+CÓMO CAPTURA (lo técnico)
+-------------------------
+  Un socket RAW por interfaz con SIO_RCVALL (el "modo promiscuo" de Windows
+  a nivel IP). Limitaciones de este método frente a Npcap:
+  - Solo ve IP: no ve ARP ni la cabecera Ethernet (MAC).
+  - Ve el tráfico DE ESTA PC (y broadcast/multicast de la red), no el de
+    otros equipos aunque estén en el mismo Wi-Fi.
+  - En IPv6 Windows entrega el paquete SIN su cabecera: el programa la
+    reconstruye (origen por recvfrom, destino por IPV6_PKTINFO y el
+    protocolo comprobando qué checksum TCP/UDP/ICMPv6 cuadra). El "límite
+    de saltos" no se puede saber.
+  - Si el firewall de Windows está activado puede bloquear lo entrante al
+    socket raw: permite Sniffer.exe en el firewall (ver COMANDOS.txt).
+
+PARA USARLO
+-----------
+- Windows 7 / 8 / 10 / 11. Necesita ADMINISTRADOR (lo pide al abrir).
+- Guarda en memoria hasta 300.000 paquetes; luego descarta los más viejos.
+
+PARA COMPILARLO
+---------------
+Opción A (la que usé): MinGW-w64 de WinLibs (g++ 16.2)
+  1) winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  2) Agregar al PATH la carpeta real mingw64\bin (ver COMANDOS.txt)
+  3) Ejecutar build_mingw.bat  ->  Sniffer.exe (~1.4 MB, sin DLLs extra)
+Opción B: Visual Studio 2019/2022 -> Developer Command Prompt -> build_msvc.bat
+
+ARCHIVOS
+--------
+  main.cpp     Ventana, lista de paquetes, filtros, pestañas, seguir flujo,
+               abrir/guardar .pcap, modo prueba.
+  captura.h    Sockets raw, reconstrucción IPv6, quitar duplicados, programa
+               por puerto, decodificadores (DNS, TLS, HTTP...), conversaciones,
+               dominios, detalle, hexadecimal, formato pcap.
+  tabla.h      Tablas de Conversaciones y Dominios.
+  comun.h, ui_oscuro.h   Utilidades y modo oscuro con fondo difuminado.
+
+APIs DE WINDOWS
+---------------
+  socket(SOCK_RAW) + WSAIoctl(SIO_RCVALL)     capturar
+  WSARecvMsg + IPV6_PKTINFO                   destino de los paquetes IPv6
+  GetAdaptersAddresses                        interfaces y IPs propias
+  GetExtendedTcpTable / GetExtendedUdpTable   puerto -> PID -> programa
+  QueryFullProcessImageName                   ruta del programa

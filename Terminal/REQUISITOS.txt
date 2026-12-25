@@ -1,0 +1,29 @@
+﻿TERMINAL - Created by @tio.sistemas (TikTok)
+============================================
+
+REQUISITOS
+- Windows 10 version 1809 o mas nuevo (usa ConPTY, la pseudoconsola de Windows). 64 bits.
+- Un solo archivo: Terminal.exe, no instala nada.
+- Guarda sus ajustes en %APPDATA%\TerminalTio\config.txt.
+
+QUE HACE
+- Paneles divididos como Terminator: lado a lado, arriba/abajo, todos los que quieras.
+  Se mueven con Alt+flechas, se agrandan con Ctrl+Mayus+flechas o arrastrando el separador.
+  Ampliar un panel (Ctrl+Mayus+X) y TRANSMITIR lo que escribes a todos los paneles a la vez (Ctrl+Mayus+B).
+- Disenos listos: 2 columnas, 2 filas, 3 columnas, cuadricula 2x2, 1 grande + 2, principal + consola.
+- Pestanas: arrastrar para ordenar, doble clic para renombrar, clic central para cerrar.
+- Shells detectadas solas: PowerShell, PowerShell 7, CMD, distros de WSL, Git Bash, Python, Node.
+  Tambien "como administrador" (abre una ventana nueva con permisos).
+- 16 esquemas de color: Tio Sistemas, Dracula, One Half Dark, Tokyo Night, Catppuccin, Nord,
+  Gruvbox, Monokai, Solarized oscuro y claro, Tango (el de Terminator), Ubuntu, Campbell,
+  Matrix, Cyberpunk neon y Rojo sangre. Uno global y, si quieres, otro distinto por panel.
+- Prompt con colores para PowerShell y CMD (usuario, carpeta, hora, flecha verde o roja si fallo).
+  Los paneles nuevos abren en la misma carpeta.
+- Colores de 16, 256 y millones (RGB), negrita, cursiva, subrayado, programas a pantalla completa
+  (vim, htop, nano en WSL), raton en esos programas, lineas de caja dibujadas sin huecos.
+- Historial de hasta 200.000 lineas, buscador con resaltado, seleccion por palabra, linea o bloque,
+  Ctrl+clic abre enlaces, aviso al pegar varias lineas.
+- Fuente (Cascadia, Consolas...), tamano, cursor, wallpaper detras del texto y transparencia.
+
+COMPILAR
+- build_mingw.bat (MinGW-w64) o build_msvc.bat (Visual Studio).
