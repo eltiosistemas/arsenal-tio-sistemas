@@ -1,0 +1,94 @@
+=====================================================================
+  BUSCADOR - Todos los comandos, explicados
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+1) COMPILADOR (una sola vez)
+---------------------------
+  winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  (o descargar de https://winlibs.com y descomprimir en C:\mingw64)
+
+  PATH en la consola actual (PowerShell):
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+
+  g++ --version
+
+2) COMPILAR
+-----------
+  cmd /c build_mingw.bat   (desde la carpeta de la herramienta)
+
+  Por dentro:
+  gcc -c obj\empty.c -o obj\default-manifest.o        (quita el manifiesto de MinGW)
+  windres app.rc -O coff -o obj\app_res.o              (icono, fondo, manifiesto)
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra ^
+      -Wno-missing-field-initializers -Wno-unused-function ^
+      main.cpp obj\app_res.o -o Buscador.exe ^
+      -lversion -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 ^
+      -ladvapi32 -lole32 -loleaut32 -luuid -lmsimg32
+
+     -O2       optimizado (la búsqueda depende de esto)
+     -static   todo dentro del .exe, no pide DLLs de MinGW
+     -mwindows sin consola negra   -municode  Unicode (wWinMain)
+
+  Comprobar las DLLs que usa:
+  objdump -p Buscador.exe | findstr "DLL Name"
+
+3) SINTAXIS DE BÚSQUEDA (botón "?" en el programa)
+-------------------------------------------------
+  factura 2026              las dos palabras, en cualquier orden
+  !temp                     que NO contenga "temp"
+  "mis fotos"               frase con espacio
+  *.pdf    foto??.jpg       comodines (comparan todo el nombre)
+  \descargas\ *.zip         con \ se busca en la ruta completa
+  ruta:proyectos            palabra en cualquier parte de la ruta
+  ext:jpg;png;gif           por extensión
+  size:>100mb               tamaño (b, kb, mb, gb, tb)
+  size:1mb..10mb            entre dos tamaños
+  dm:hoy  dm:ayer  dm:semana  dm:mes  dm:año
+  dm:2026   dm:2026-12   dm:2026-12-24   dm:2026-01-01..2026-03-31
+  tipo:carpeta   tipo:archivo
+  Casilla Regex: todo el texto es una expresión regular, ej:  ^IMG_\d{4}\.jpg$
+
+  Ejemplos:
+    ext:mp4;mkv size:>1gb          vídeos de más de 1 GB
+    dm:hoy !\appdata\              lo que cambió hoy fuera de AppData
+    *.log size:>50mb               logs gigantes
+    \desktop\ ext:cpp;h            código en el escritorio
+
+4) TECLAS
+---------
+  Ctrl+F / F3     ir al cuadro de búsqueda
+  ↓ o Enter       pasar a la lista          ↑ (en la 1ª fila) volver a buscar
+  Esc             borrar la búsqueda
+  Enter           abrir                     Ctrl+Enter  abrir ubicación
+  Ctrl+C          copiar ruta(s)            Ctrl+A      seleccionar todo
+  Alt+Enter       propiedades               Supr        a la papelera
+  Ctrl+S          exportar CSV/TXT          F5          reindexar (reinicia el programa)
+
+5) MODO PRUEBA SIN VENTANA
+-------------------------
+  Buscador.exe /selftest informe.txt CARPETA "consulta 1" "consulta 2" ...
+
+  Escribe en informe.txt: tiempo de indexado de cada disco, el contenido de
+  CARPETA según el índice (para compararlo con el disco) y cuánto tarda cada
+  búsqueda. Ejemplo (PowerShell, como administrador):
+
+  Start-Process .\Buscador.exe -ArgumentList '/selftest C:\prueba.txt C:\Windows\Fonts "*.exe" "ext:pdf size:>1mb"' -Wait
+  Get-Content C:\prueba.txt
+
+  Comparar con lo que hay de verdad en el disco:
+  Get-ChildItem C:\Windows\Fonts -Recurse | Select Name,Length,LastWriteTime
+
+6) VER LA MFT Y EL DIARIO USN CON COMANDOS DE WINDOWS (administrador)
+--------------------------------------------------------------------
+  fsutil fsinfo ntfsinfo C:          tamaño de la MFT, cluster, registros de 1 KB
+  fsutil usn queryjournal C:         estado del diario USN
+  fsutil usn readjournal C: csv | more     ver los cambios crudos
+  Get-PhysicalDisk | Select FriendlyName,MediaType    ¿HDD o SSD?
+
+7) PROBAR LO "EN VIVO"
+---------------------
+  Con el Buscador abierto y escribiendo  pruebavivo  en el cuadro:
+  Set-Content $env:USERPROFILE\Desktop\pruebavivo.txt "hola"           (aparece)
+  Rename-Item $env:USERPROFILE\Desktop\pruebavivo.txt pruebavivo2.txt  (cambia)
+  Remove-Item $env:USERPROFILE\Desktop\pruebavivo2.txt                 (desaparece)

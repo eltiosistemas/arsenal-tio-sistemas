@@ -1,0 +1,68 @@
+=====================================================================
+  CAMBIARMAC - cambiar y restaurar la MAC de las tarjetas de red
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+- Muestra cada tarjeta de red como una tarjeta: nombre, modelo,
+  conectada o no, IP, velocidad, MAC actual y MAC de fábrica.
+- Un clic en "MAC aleatoria" pone una MAC nueva y reinicia la tarjeta.
+- "Escribir una MAC..." para poner la que tú quieras (con validación).
+- "Volver a la original" deja la de fábrica. También "Volver todas a la
+  original" (incluso tarjetas desactivadas).
+- Marca cuál está CAMBIADA (morado), ORIGINAL (verde) o distinta por
+  las "direcciones aleatorias" de Windows en Wi-Fi (naranja).
+- Historial de todos los cambios en un .txt.
+- Modo práctica (/simular): hace todo igual pero no cambia nada.
+
+QUÉ NECESITA PARA FUNCIONAR
+---------------------------
+- Windows 7, 8, 10 u 11 (64 bits).
+- Para VER las MAC no hace falta nada especial.
+- Para CAMBIARLAS hace falta administrador. El programa abre en modo
+  lectura y tiene el botón "Reabrir como administrador".
+- Que el driver de la tarjeta acepte el valor "NetworkAddress". Casi
+  todas las de cable sí. En Wi-Fi Windows solo acepta MACs
+  "administradas localmente": el 2º dígito tiene que ser 2, 6, A o E
+  (las aleatorias del programa ya cumplen eso). Algunas Wi-Fi (sobre todo
+  Intel antiguas o Broadcom) no aceptan ninguna: el programa lo detecta y
+  lo dice ("el driver no aceptó...") y deja el registro como estaba.
+- Las tarjetas virtuales (VMware, VirtualBox, Wi-Fi Direct) suelen
+  ignorar el cambio: se ocultan por defecto.
+
+QUÉ NECESITA PARA COMPILARLO
+----------------------------
+Opción A (la que usé): MinGW-w64 de WinLibs (g++ 16)
+  winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+Opción B: Visual Studio 2019/2022 con "Desarrollo para el escritorio
+  con C++". Usar build_msvc.bat desde "x64 Native Tools Command Prompt".
+
+Librerías de Windows:
+  iphlpapi   -> GetAdaptersAddresses / GetIfEntry2 (MAC actual y de fábrica)
+  setupapi   -> reiniciar la tarjeta (desactivar / activar)
+  bcrypt     -> números aleatorios seguros para las MACs
+  advapi32   -> registro (valor NetworkAddress)
+  msimg32    -> fondo oscurecido
+  comctl32 uxtheme shell32 gdi32 user32 ole32 oleaut32 uuid dwmapi
+
+ARCHIVOS
+--------
+  main.cpp        ventana con las tarjetas, ventanita "Escribir una MAC",
+                  línea de comandos, modo práctica
+  mac.h           leer adaptadores, escribir/borrar NetworkAddress,
+                  reiniciar el dispositivo, comprobar, historial
+  comun.h / ui_oscuro.h      utilidades y tema oscuro comunes
+  app.rc / app.manifest / app.ico / wallpaper.jpg   recursos
+  build_mingw.bat / build_msvc.bat                  compilar
+
+QUÉ TOCA EN TU PC
+-----------------
+- Solo el valor "NetworkAddress" de la tarjeta que cambias, en:
+  HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\00XX
+  (es lo mismo que Administrador de dispositivos > tarjeta > Propiedades
+   > Avanzado > "Dirección de red" / "Network Address").
+- Volver a la original BORRA ese valor: queda exactamente como venía.
+- Historial: %LOCALAPPDATA%\tio.sistemas\CambiarMAC\historial.txt
+- Ajustes de la ventana: HKCU\Software\tio.sistemas\CambiarMAC
+- El cambio dura hasta que vuelvas a la original (sobrevive a reinicios).

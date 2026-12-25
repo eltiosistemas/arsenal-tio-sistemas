@@ -1,0 +1,96 @@
+=====================================================================
+  CAMBIARMAC - comandos y uso detallado
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+1) COMPILAR
+-----------
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+  cmd /c build_mingw.bat   (desde la carpeta de la herramienta)
+
+Por dentro:
+  windres app.rc -O coff -o obj\app_res.o
+  g++ -O2 -std=c++17 -municode -mwindows -static -s main.cpp obj\app_res.o
+      -o CambiarMAC.exe -liphlpapi -lsetupapi -lbcrypt -lmsimg32 -lcomctl32
+      -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32
+      -luuid -ldwmapi
+
+Si CambiarMAC.exe está abierto no se puede sobrescribir: ciérralo antes.
+
+2) USO DE LA VENTANA
+--------------------
+- Ábrelo; si no es como administrador verás la franja amarilla:
+  "Reabrir como administrador".
+- Cada tarjeta tiene 4 botones:
+    🎲 MAC aleatoria       una MAC nueva al azar y reinicia la tarjeta
+    ✎ Escribir una MAC...  pones la que quieras; te avisa si no es válida
+    ↺ Volver a la original borra el cambio y reinicia la tarjeta
+    ⟳ Reiniciar la tarjeta solo desactivar/activar (sin cambiar nada)
+- Clic sobre la MAC grande = copiarla al portapapeles.
+- "Mostrar adaptadores virtuales": VMware, VirtualBox, Wi-Fi Direct...
+- "Mantener el fabricante en las aleatorias (solo cable)": deja los 3
+  primeros bytes (el fabricante) y cambia los otros 3. En Wi-Fi no se
+  puede: allí siempre se usa una MAC local (2º dígito 2, 6, A o E).
+- "Volver todas a la original": borra el cambio de TODAS las tarjetas,
+  también las que estén desactivadas, y reinicia las presentes.
+- "Historial": abre el registro de cambios en el Bloc de notas.
+
+Al cambiar la MAC la tarjeta se reinicia: la red se corta unos segundos
+y el router puede dar otra IP. En Wi-Fi tendrás que volver a conectarte
+si la red filtra por MAC.
+
+Colores:
+  verde   ORIGINAL   la de fábrica
+  morado  CAMBIADA   puesta por ti (hay valor en el registro)
+  naranja distinta sin valor: normalmente la "dirección de hardware
+          aleatoria" de Windows para esa red Wi-Fi
+          (Configuración > Red > Wi-Fi > Direcciones de hardware aleatorias)
+
+3) LÍNEA DE COMANDOS (como administrador)
+-----------------------------------------
+  CambiarMAC.exe /listar [archivo.txt]
+  CambiarMAC.exe /aleatoria "Wi-Fi" [archivo.txt]
+  CambiarMAC.exe /poner "Ethernet" 02:11:22:33:44:55 [archivo.txt]
+  CambiarMAC.exe /original "Ethernet" [archivo.txt]
+  CambiarMAC.exe /original todas [archivo.txt]
+  CambiarMAC.exe /simular          abre la ventana en MODO PRÁCTICA
+
+El nombre es el de "Conexiones de red" (Wi-Fi, Ethernet, Ethernet 2...),
+el GUID {....} o un trozo del modelo (por ejemplo "Realtek").
+El resultado sale en la consola y, si pones archivo, también en él.
+
+Ejemplo en PowerShell (administrador):
+  Start-Process .\CambiarMAC.exe -ArgumentList '/aleatoria "Ethernet" C:\temp\r.txt' -Wait
+  Get-Content C:\temp\r.txt
+
+Lo mismo a mano, sin el programa:
+  Get-NetAdapter | Select Name, MacAddress, Status
+  Set-NetAdapterAdvancedProperty -Name "Ethernet" -RegistryKeyword NetworkAddress -RegistryValue 021122334455
+  Reset-NetAdapterAdvancedProperty -Name "Ethernet" -RegistryKeyword NetworkAddress   (volver a la original)
+  Restart-NetAdapter -Name "Ethernet"
+
+4) CÓMO FUNCIONA
+----------------
+1. GetAdaptersAddresses da cada tarjeta, su MAC actual, IP y estado;
+   GetIfEntry2 da la MAC de fábrica (PermanentPhysicalAddress) y si es
+   hardware real o virtual.
+2. Busca la clave del driver en
+   HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-...}\00XX
+   comparando NetCfgInstanceId con el GUID de la tarjeta.
+3. Escribe NetworkAddress = 12 dígitos hex (o lo borra para volver).
+4. Reinicia el dispositivo con SetupAPI (DIF_PROPERTYCHANGE /
+   DICS_PROPCHANGE; si no basta, desactivar + activar).
+5. Espera a que vuelva y comprueba la MAC. Si el driver no la aceptó,
+   lo dice y deja el registro como estaba.
+6. Apunta todo en el historial.
+
+5) PROBLEMAS FRECUENTES
+-----------------------
+- "hace falta abrir el programa como administrador": usa el botón
+  amarillo o clic derecho > Ejecutar como administrador.
+- "El driver no aceptó...": en Wi-Fi usa una MAC con 2º dígito 2/6/A/E;
+  si aun así no, ese driver no permite cambiarla.
+- "Windows pide reiniciar el PC": algunos drivers solo leen el valor al
+  arrancar.
+- Sin Internet después del cambio: espera unos segundos o vuelve a
+  conectar el Wi-Fi; si la red filtra por MAC, vuelve a la original.

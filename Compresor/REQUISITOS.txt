@@ -1,0 +1,75 @@
+=====================================================================
+  COMPRESOR - Qué necesitas para compilarlo y usarlo
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+- Comprime archivos y carpetas a ZIP (motor propio en C++) o a RAR (con WinRAR).
+- Extrae ZIP, RAR, 7z, TAR, GZ, CAB, ISO...
+- ZIP:
+    * Usa todos los núcleos del procesador (trozos de 1 MB en paralelo).
+    * ZIP64 automático: archivos de más de 4 GB y más de 65 535 archivos.
+    * Contraseña = cifrado AES-256 de WinZip (lo abren WinRAR, 7-Zip, etc.).
+      OJO: el Explorador de Windows NO abre ZIP con contraseña.
+    * Nombres con acentos y ñ en UTF-8. Fechas exactas.
+    * Los jpg, mp4, zip, rar... se guardan sin recomprimir (no se gana nada).
+- RAR (necesita WinRAR instalado):
+    * RAR5, contraseña AES-256, opción de ocultar también los nombres.
+    * Dividir en partes (100 MB, 700 MB, 1 GB, 4 GB).
+    * Sólido y registro de recuperación del 3 %.
+- "Probar el archivo al terminar" lo vuelve a leer completo para comprobar que está bien.
+- Arrastrar y soltar, barra de progreso, velocidad, tiempo restante, cancelar.
+
+PARA USARLO (el .exe ya compilado)
+---------------------------------
+- Windows 7 / 8 / 10 / 11 de 64 bits.
+- No necesita administrador ni instalar nada para ZIP.
+- Para crear RAR: WinRAR instalado (busca Rar.exe en C:\Program Files\WinRAR).
+- Para extraer ZIP/7z/TAR usa tar.exe, que viene con Windows 10 (1803+) y 11.
+  En Windows 7/8 no existe tar.exe: ahí extrae con WinRAR.
+- Si la contraseña tiene acentos o ñ, para probar/extraer ZIP se usa WinRAR.exe
+  (tar.exe de Windows no las entiende).
+
+PARA COMPILARLO
+---------------
+Opción A (la que usé): MinGW-w64 de WinLibs (g++ 16.2, POSIX, MSVCRT)
+  1) winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  2) Agregar al PATH la carpeta real mingw64\bin (ver COMANDOS.txt).
+  3) Doble clic en build_mingw.bat  (o ejecutarlo desde una consola)
+  Resultado: Compresor.exe estático (~750 KB), sin DLLs extra.
+
+Opción B: Visual Studio 2019/2022 con "Desarrollo para el escritorio con C++"
+  1) Abrir "Developer Command Prompt for VS"
+  2) cd a esta carpeta y ejecutar build_msvc.bat
+
+ARCHIVOS DEL PROYECTO
+---------------------
+  main.cpp        Ventana, lista, opciones, RAR, extracción, progreso.
+  zip.h           Escritor ZIP: ZIP64, AES-256 (BCrypt), hilos.
+  deflate.h       Compresor deflate propio (LZ77 + Huffman) y CRC32.
+  comun.h         Utilidades (texto, rutas, registro...).
+  ui_oscuro.h     Modo oscuro, fondo difuminado, logo.
+  tabla.h         Lista con columnas, orden y colores.
+  app.rc          Icono, fondo (wallpaper.jpg), manifiesto, versión.
+  app.manifest    Estilo moderno, DPI, sin pedir administrador.
+  build_mingw.bat / build_msvc.bat   Scripts de compilación.
+
+LIBRERÍAS DE WINDOWS QUE USA (vienen con Windows)
+------------------------------------------------
+  bcrypt      AES-256, PBKDF2, HMAC-SHA1, números aleatorios (cifrado ZIP)
+  comctl32    Lista, barra de estado
+  comdlg32    Diálogos Abrir / Guardar
+  shell32/ole32  Arrastrar y soltar, elegir carpeta, abrir el Explorador
+  version     Leer la versión de WinRAR
+  uxtheme, gdi32, user32, msimg32, advapi32, oleaut32, uuid
+
+PROBADO (23/12/2026)
+-------------------
+- ZIP niveles 0-3: 306 archivos (texto, aleatorio, vacío, ñ/acentos, carpeta vacía)
+  extraídos con Expand-Archive de Windows: todos idénticos (hash SHA-256).
+- ZIP con AES-256: tar.exe y WinRAR lo extraen idéntico (también con "ñ" en la clave).
+- ZIP64: archivo de 4.5 GB comprimido en 7 s; tar y WinRAR lo verifican sin errores.
+- RAR sólido + recuperación + nombres cifrados: UnRAR lo extrae idéntico,
+  y sin contraseña ni siquiera se pueden ver los nombres.
+- Cancelar a mitad: no deja archivos a medias.

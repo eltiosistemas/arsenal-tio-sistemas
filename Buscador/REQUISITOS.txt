@@ -1,0 +1,74 @@
+=====================================================================
+  BUSCADOR - Qué necesitas para compilarlo y usarlo
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+- Encuentra cualquier archivo o carpeta de tus discos MIENTRAS ESCRIBES.
+- En vez de recorrer carpetas (lo que hace Windows), lee directamente la MFT
+  de NTFS: la tabla donde el disco guarda nombre, carpeta, tamaño y fecha de
+  TODOS los archivos. Así indexa todo el disco en segundos.
+- Se queda escuchando el diario USN del disco: si creas, borras, renombras o
+  modificas un archivo, la lista se actualiza sola (tarjeta EN VIVO).
+- Búsqueda en paralelo con todos los núcleos: 2-30 ms sobre 280.000 archivos.
+- Resultados ya ordenados por nombre, carpeta, tamaño, fecha o tipo (clic en la columna).
+- Filtros: ext:, size:, dm: (fecha), tipo:, comodines * ?, regex, ruta, discos,
+  grupos (documentos, imágenes, vídeo, audio, comprimidos, programas, código).
+- "Buscar dentro": busca un texto DENTRO de los archivos de la lista
+  (UTF-8, ANSI y UTF-16), con el número de línea y el trozo de texto.
+- Exportar a CSV (Excel) o TXT. Menú: abrir, abrir ubicación, copiar ruta,
+  abrir con, consola aquí, propiedades, papelera.
+
+MEDIDO EN ESTA PC (disco duro HDD de 5400 rpm, 24/12/2026)
+---------------------------------------------------------
+  Indexar C: (279.000 objetos) leyendo la MFT ....... 3.3 s
+  Indexar C: recorriendo carpetas (sin admin) ...... 179 s   (54 veces más lento)
+  Buscar "*.exe" en todo el disco .................. 7 ms
+  Buscar "ext:pdf size:>1mb" ....................... 2 ms
+  Un archivo nuevo aparece en la lista en ........... menos de 2 s
+  En un SSD la indexación baja a menos de 1 segundo.
+
+PARA USARLO
+-----------
+- Windows 7 / 8 / 10 / 11 de 64 bits.
+- Con ADMINISTRADOR (lo pide al abrir): modo MFT + cambios en vivo.
+  Sin administrador funciona igual pero recorre carpetas (lento) y no
+  se actualiza solo (F5 para reindexar).
+- Discos FAT32/exFAT (USB) o ReFS se recorren por carpetas.
+- No guarda nada en el disco: el índice vive en memoria (~30-60 MB por cada
+  300.000 archivos) y se rehace al abrir el programa.
+
+PARA COMPILARLO
+---------------
+Opción A (la que usé): MinGW-w64 de WinLibs (g++ 16.2, POSIX, MSVCRT)
+  1) winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  2) Agregar al PATH la carpeta real mingw64\bin (ver COMANDOS.txt)
+  3) Ejecutar build_mingw.bat
+  Resultado: Buscador.exe estático (~1.4 MB), solo usa DLLs de Windows.
+
+Opción B: Visual Studio 2019/2022 ("Desarrollo para el escritorio con C++")
+  Developer Command Prompt -> build_msvc.bat
+
+ARCHIVOS DEL PROYECTO
+---------------------
+  main.cpp      Ventana, lista virtual, tarjetas, menú, teclas, exportar.
+  indice.h      Lectura de la MFT (registros FILE, fixups, runlists, atributos
+                $STANDARD_INFORMATION / $FILE_NAME / $DATA), diario USN en vivo,
+                y el modo de escaneo por carpetas.
+  busqueda.h    Sintaxis de búsqueda, filtros, órdenes precalculados,
+                búsqueda en paralelo y búsqueda dentro de archivos.
+  comun.h       Utilidades.   ui_oscuro.h  Modo oscuro y fondo difuminado.
+  app.rc / app.manifest   Icono, fondo, versión; pide admin si se puede
+                (highestAvailable).
+
+APIs DE WINDOWS QUE USA
+-----------------------
+  DeviceIoControl FSCTL_GET_NTFS_VOLUME_DATA   dónde está la MFT y su tamaño
+  ReadFile sobre \\.\C:                        leer la MFT cruda (necesita admin)
+  FSCTL_QUERY_USN_JOURNAL / FSCTL_READ_USN_JOURNAL   cambios en vivo
+  OpenFileById + GetFileInformationByHandleEx   tamaño/fecha de un archivo cambiado
+  FindFirstFileExW (FIND_FIRST_EX_LARGE_FETCH)   modo sin admin
+  ListView virtual (LVS_OWNERDATA)              millones de filas sin gastar memoria
+  SHGetFileInfo                                 iconos del sistema por tipo
+  SHFileOperation (FOF_ALLOWUNDO)               enviar a la papelera

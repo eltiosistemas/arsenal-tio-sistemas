@@ -1,0 +1,27 @@
+CentroRed - atajos y comandos
+Created by @tio.sistemas (TikTok)
+==============================
+
+TECLADO
+  Ctrl+1 ... Ctrl+6   ir a Alertas / Quién me habla / Dispositivos /
+                      Puertos / Procesos / Conexiones
+  Ctrl+F              buscar en la pestaña (varias palabras; -palabra excluye)
+  Esc (en buscar)     limpiar la búsqueda
+  Ctrl+C              copiar la fila seleccionada
+  Ctrl+E              exportar informe .txt
+  Clic en una tarjeta de arriba = ir a esa pestaña
+  Clic en el título de una columna = ordenar
+
+CLIC DERECHO EN UNA FILA
+  Copiar fila / copiar IP, abrir ubicación del archivo, buscar la IP en
+  internet, ignorar avisos de esa IP / programa / alerta / tipo,
+  terminar el proceso (pregunta antes), borrar la lista de alertas.
+
+ICONO DE LA BANDEJA (junto al reloj)
+  Clic = abrir.  Clic derecho = silenciar, probar notificación,
+  iniciar con Windows, salir.
+  Clic en una notificación = abre la alerta.
+
+LÍNEA DE COMANDOS
+  CentroRed.exe /tray                         arranca oculto en la bandeja
+  CentroRed.exe /selftest informe.txt 20      prueba sin ventana N segundos

@@ -1,0 +1,41 @@
+CentroRed - centro de monitoreo de red y alertas
+Created by @tio.sistemas (TikTok)
+=================================================
+
+QUÉ NECESITA
+- Windows 7 o superior (probado en Windows 10).
+- Nada más: es un solo .exe, sin instalar ni DLLs.
+- ADMINISTRADOR para la captura (bytes por IP, escaneos de puertos, pings).
+  Sin admin igual vigila: procesos raros, puertos nuevos, conexiones y
+  dispositivos de la red. El botón "Activar captura (admin)" lo reinicia
+  como administrador (Windows pregunta con su ventana UAC).
+
+QUÉ HACE
+- Quién me habla: cada IP con tráfico, ▼ recibido / ▲ enviado, velocidad,
+  programas, puertos, y si te inició conexiones (Entrantes, en naranja).
+- Dispositivos: equipos de tu Wi-Fi/LAN (tabla ARP + barrido cada minuto),
+  MAC, fabricante, nombre. Avisa de equipos NUEVOS y si la MAC del router
+  cambia (posible ARP spoofing / hombre en el medio).
+- Puertos abiertos: avisa cuando un programa abre un puerto nuevo; más
+  grave si está expuesto a la red, sin firma o es un puerto de troyano.
+- Procesos: revisa cada proceso nuevo: firma digital, carpeta (Temp,
+  Descargas, Pública, Papelera), nombre falso de Windows (svchost fuera de
+  System32, scvhost...), doble extensión, PowerShell oculto (lo decodifica
+  y mira si descarga código), certutil/mshta/regsvr32/rundll32 raros,
+  macros de Office que abren consolas, borrado de copias (ransomware),
+  usuarios nuevos, apagado de Defender.
+- Alertas: escaneo de puertos, conexiones entrantes, pings, tráfico muy
+  alto, salida a puertos de troyanos. Con notificaciones de Windows.
+- Minimizar = se va a la bandeja junto al reloj y sigue vigilando.
+
+ARCHIVOS (en %APPDATA%\CentroRed)
+- alertas.log      todas las alertas con fecha
+- dispositivos.txt MACs conocidas (la 1.ª vez registra tu red como conocida)
+- ignorados.txt    lo que elegiste ignorar
+- config.txt       notificar, nivel, bandeja, trafico_mb (aviso de tráfico
+                   alto, MB/s, 8 por defecto), proceso_puntaje (3)
+- Opcional: pon oui.txt (IEEE) o manuf (Wireshark) junto al .exe para ver
+  el fabricante de todas las MAC.
+
+COMPILAR
+- build_mingw.bat (MinGW-w64)  o  build_msvc.bat (Visual Studio).

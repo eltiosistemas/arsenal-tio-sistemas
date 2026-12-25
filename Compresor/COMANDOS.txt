@@ -1,0 +1,115 @@
+=====================================================================
+  COMPRESOR - Todos los comandos, explicados
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+1) INSTALAR EL COMPILADOR (una sola vez)
+---------------------------------------
+  winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+
+  Página: https://winlibs.com  (también se puede bajar el .zip a mano
+  y descomprimirlo en C:\mingw64)
+
+  Poner mingw64\bin en el PATH de la consola actual (PowerShell):
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+
+  Comprobar:
+  g++ --version
+
+2) COMPILAR
+-----------
+  cmd /c build_mingw.bat   (desde la carpeta de la herramienta)
+
+  Lo que hace el .bat por dentro, paso a paso:
+
+  a) Objeto vacío que reemplaza el manifiesto que MinGW mete solo
+     (si no, choca con app.manifest):
+     gcc -c obj\empty.c -o obj\default-manifest.o
+
+  b) Compilar los recursos (icono, fondo, manifiesto, versión):
+     windres app.rc -O coff -o obj\app_res.o
+
+  c) Compilar y enlazar:
+     g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra ^
+         -Wno-missing-field-initializers -Wno-unused-function ^
+         main.cpp obj\app_res.o -o Compresor.exe ^
+         -lbcrypt -lversion -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 ^
+         -luser32 -ladvapi32 -lole32 -loleaut32 -luuid -lmsimg32
+
+     -Bobj\       busca primero en obj\ (usa nuestro default-manifest.o vacío)
+     -O2          optimizar (importante: el deflate va mucho más rápido)
+     -std=c++17   versión de C++
+     -municode    punto de entrada wWinMain (texto Unicode)
+     -mwindows    programa con ventana, sin consola negra
+     -static      mete el runtime de C++ dentro del .exe (no pide DLLs)
+     -s           quita símbolos de depuración (.exe más pequeño)
+     -l...        librerías de Windows que usa (ver REQUISITOS.txt)
+
+  Con Visual Studio (Developer Command Prompt):
+     build_msvc.bat
+
+  Ver qué DLLs usa el .exe (todas deben ser de Windows):
+     objdump -p Compresor.exe | findstr "DLL Name"
+
+3) USAR EL PROGRAMA
+-------------------
+  - Abrirlo y arrastrar archivos/carpetas a la lista.
+  - O pasar rutas al abrirlo (sirve para "Enviar a"):
+      Compresor.exe "C:\carpeta" "D:\foto.jpg"
+  - Truco: pon un acceso directo a Compresor.exe en
+      shell:sendto
+    y tendrás "Enviar a > Compresor" en el clic derecho del Explorador.
+
+  Teclas: Supr = quitar de la lista. Clic derecho = menú. Doble clic = abrir ubicación.
+
+4) MODO SIN VENTANA (para scripts)
+---------------------------------
+  Compresor.exe /zip salida.zip NIVEL CONTRASEÑA ruta1 [ruta2 ...]
+
+    NIVEL       0 = sin comprimir, 1 = rápido, 2 = normal, 3 = máximo
+    CONTRASEÑA  la clave, o un guion  -  para no poner contraseña
+
+  Ejemplos (PowerShell; -Wait espera a que termine):
+    Start-Process .\Compresor.exe -ArgumentList '/zip D:\copia.zip 2 - "C:\Users\TuUsuario\Documents"' -Wait -PassThru
+    Start-Process .\Compresor.exe -ArgumentList '/zip D:\secreto.zip 3 MiClave123 C:\privado' -Wait
+
+  Código de salida: 0 = bien, 1 = error, 2 = bien pero algún archivo bloqueado se saltó.
+
+5) LO QUE EJECUTA POR DENTRO (por si quieres hacerlo a mano)
+-----------------------------------------------------------
+  Crear RAR (WinRAR):
+    "C:\Program Files\WinRAR\Rar.exe" a -ep1 -r -ma5 -y -scfl -m3 -hp"clave" -s -rr3% -t -- salida.rar @lista.txt
+      a      agregar        -ep1  sin la ruta completa   -r    con subcarpetas
+      -ma5   formato RAR5   -m0..-m5  nivel (m5 -md128m = máximo)
+      -p"x"  contraseña     -hp"x"   contraseña + nombres ocultos
+      -v700m partes de 700 MB        -s   sólido     -rr3%  recuperación
+      -t     probar al terminar      -scfl  lista de archivos en UTF-8
+    Códigos de salida: 0 ok, 1 aviso, 3 CRC, 5 escritura, 10 sin archivos, 11 clave mala, 255 cancelado
+
+  Extraer RAR:
+    "C:\Program Files\WinRAR\UnRAR.exe" x -y -o+ -p"clave" -- archivo.rar "C:\destino\"
+
+  Extraer ZIP/7z/TAR con lo que trae Windows:
+    tar -xf archivo.zip -C "C:\destino"
+    tar -xf archivo.zip -C "C:\destino" --passphrase clave     (ZIP con AES)
+
+  Probar un ZIP sin extraer nada (lee todo y comprueba los CRC):
+    cmd /c "tar -xOf archivo.zip > NUL"
+    echo $LASTEXITCODE          (0 = bien)
+
+  Listar el contenido:
+    tar -tvf archivo.zip
+
+  Con WinRAR (sirve para claves con acentos/ñ):
+    "C:\Program Files\WinRAR\WinRAR.exe" t -ibck -inul -p"Clave123ñ" archivo.zip
+    "C:\Program Files\WinRAR\WinRAR.exe" x -ibck -inul -y -p"Clave123ñ" archivo.zip "C:\destino\"
+
+6) COMPROBAR QUE UN ZIP QUEDÓ IDÉNTICO (PowerShell)
+--------------------------------------------------
+  Expand-Archive salida.zip C:\prueba -Force
+  Get-FileHash C:\original\archivo.txt
+  Get-FileHash C:\prueba\original\archivo.txt
+  (los dos hash deben ser iguales)
+
+  Crear un archivo gigante de prueba (ceros, instantáneo) para probar ZIP64:
+    fsutil file createnew C:\prueba\grande.bin 4831838208

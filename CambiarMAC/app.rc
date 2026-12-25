@@ -1,0 +1,30 @@
+#include <windows.h>
+
+1 ICON "app.ico"
+3 RCDATA "wallpaper.jpg"
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION     1,0,0,0
+PRODUCTVERSION  1,0,0,0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "0C0A04B0"
+    BEGIN
+      VALUE "FileDescription", "CambiarMAC - cambiar y restaurar la MAC de las tarjetas de red"
+      VALUE "CompanyName",     "Created by @tio.sistemas (TikTok)"
+      VALUE "LegalCopyright",  "Created by @tio.sistemas (TikTok)"
+      VALUE "FileVersion",     "1.0.0.0"
+      VALUE "ProductName",     "CambiarMAC"
+      VALUE "ProductVersion",  "1.0.0.0"
+      VALUE "OriginalFilename","CambiarMAC.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0C0A, 1200
+  END
+END
