@@ -1,0 +1,87 @@
+==============================================================================
+  VERCONEXIONES  -  QUÉ NECESITAS PARA COMPILARLO
+==============================================================================
+
+Si solo quieres USAR el programa: no necesitas nada. VerConexiones.exe ya está
+compilado en esta carpeta. Funciona solo, sin instalar nada, en:
+
+    Windows Vista, 7, 8, 8.1, 10 y 11  (64 bits)
+
+Lo de abajo es solo si quieres CAMBIAR el código y volver a compilarlo.
+
+
+------------------------------------------------------------------------------
+ 1. SISTEMA OPERATIVO
+------------------------------------------------------------------------------
+  - Windows 7 o superior para compilar (recomendado Windows 10 u 11).
+  - El .exe resultante corre desde Windows Vista en adelante.
+
+
+------------------------------------------------------------------------------
+ 2. UN COMPILADOR DE C++ (elige UNA opción)
+------------------------------------------------------------------------------
+
+  OPCIÓN A  -  MinGW-w64 / WinLibs  (la que se usó para compilar este .exe)
+  ---------------------------------------------------------------------------
+    - Paquete:   WinLibs (POSIX threads, MSVCRT runtime)  -  GCC 16.2
+    - Tamaño:    ~250 MB descargado, ~1 GB instalado
+    - Gratis y de código abierto.
+    - Por qué MSVCRT y no UCRT: con MSVCRT el .exe funciona en Windows 7
+      sin instalar ninguna actualización extra.
+    - Cómo instalarlo: ver COMANDOS.txt, sección 1.
+
+  OPCIÓN B  -  Visual Studio 2019 / 2022 / 2026  (Microsoft)
+  ---------------------------------------------------------------------------
+    - Edición:   "Community" (gratis) o "Build Tools for Visual Studio".
+    - Durante la instalación marca la carga de trabajo:
+          "Desarrollo para el escritorio con C++"
+      (incluye el compilador cl.exe, rc.exe y el Windows SDK).
+    - Tamaño:    ~6-8 GB.
+    - Descarga:  https://visualstudio.microsoft.com/es/downloads/
+
+  OPCIÓN C  -  CMake  (opcional, funciona encima de A o B)
+  ---------------------------------------------------------------------------
+    - Versión 3.15 o superior.
+    - Solo hace falta si prefieres compilar con CMakeLists.txt.
+
+
+------------------------------------------------------------------------------
+ 3. LIBRERÍAS
+------------------------------------------------------------------------------
+  NINGUNA externa. Solo usa librerías que ya vienen con Windows y con el
+  compilador:
+
+    iphlpapi   ->  leer conexiones TCP/UDP, tráfico y consumo por conexión
+    ws2_32     ->  constantes de red (AF_INET, AF_INET6)
+    comctl32   ->  tablas (ListView), pestañas y barra de estado
+    comdlg32   ->  ventana "Guardar como" del exportar CSV
+    shell32    ->  abrir carpetas y "Reiniciar como admin"
+    uxtheme    ->  estilo visual moderno de las tablas
+    gdi32      ->  dibujar la gráfica y el icono
+    user32     ->  ventanas, menús y teclado
+    advapi32   ->  saber si se ejecuta como administrador
+
+
+------------------------------------------------------------------------------
+ 4. ARCHIVOS DEL PROYECTO
+------------------------------------------------------------------------------
+    main.cpp          Todo el código del programa (C++17 + Win32 API).
+    app.rc            Recursos: manifiesto e información de versión.
+    app.manifest      Estilos visuales, soporte de pantallas HD (DPI) y
+                      compatibilidad declarada con Vista -> 11.
+    build_mingw.bat   Compila con MinGW (opción A).
+    build_msvc.bat    Compila con Visual Studio (opción B).
+    CMakeLists.txt    Compila con CMake (opción C).
+    README.md         Descripción general del proyecto.
+    VerConexiones.exe      El programa ya compilado.
+
+
+------------------------------------------------------------------------------
+ 5. PERMISOS
+------------------------------------------------------------------------------
+  - Para COMPILAR no necesitas ser administrador.
+  - Para USAR VerConexiones tampoco, pero estas funciones sí lo requieren:
+      * Pestaña "Consumo por app" (medir cuánto descarga/sube cada app).
+      * "Cerrar conexión TCP".
+      * Ver la ruta o finalizar procesos del sistema.
+    Usa el botón "Reiniciar como admin" dentro del programa.

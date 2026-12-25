@@ -1,0 +1,34 @@
+VozAvatar - comandos
+Created by @tio.sistemas (TikTok)
+=====================================================================
+
+VozAvatar.exe
+    Abre el programa.
+
+VozAvatar.exe /selftest C:\carpeta
+    Prueba sin ventana: cambio de tono (440 Hz -> 880/220 Hz), las 14 voces,
+    quitar ruido, seguimiento de cara con cuadros sintéticos, dibuja los
+    avatares (avatares.png, fondos.png) y mide la velocidad.
+    Resultado en C:\carpeta\selftest.txt
+
+VozAvatar.exe /mictest C:\carpeta
+    Abre el micrófono 2 segundos y la cámara 3 segundos. Solo informa si
+    funcionan, el nivel en dB y cuántos cuadros llegaron. No graba nada.
+    Resultado en C:\carpeta\mictest.txt
+
+COMPILAR
+    build_mingw.bat   (MinGW-w64 g++)
+    build_msvc.bat    (Visual Studio, desde "Developer Command Prompt")
+
+VOCES
+    Normal, Monstruo, Ardilla, Robot, Alien, Villano, Hacker, Gigante,
+    Fantasma, Cueva, Teléfono, Megáfono, Más aguda, Más grave.
+    Ajuste fino: Tono (-12 a +12 semitonos), Robot, Distorsión, Radio, Eco,
+    Cueva (reverberación), Fantasma (trémolo), Volumen, Quitar ruido.
+
+AVATARES
+    Hacker, Robot, Gato, Alien, Calavera, Fantasma, Ojo Tío, Mis imágenes.
+
+VENTANA PARA OBS
+    Clic derecho: tamaños / sin bordes / siempre encima / cerrar.
+    Doble clic: quitar o poner bordes. Sin bordes se arrastra desde cualquier parte.

@@ -1,0 +1,267 @@
+==============================================================================
+  VERCONEXIONES  -  TODOS LOS COMANDOS, EXPLICADOS PASO A PASO
+==============================================================================
+
+  Dónde se escriben los comandos:
+    - "PowerShell": tecla Windows -> escribe "PowerShell" -> Enter.
+    - "CMD":        tecla Windows -> escribe "cmd" -> Enter.
+  Si un comando dice que se necesita admin: clic derecho sobre PowerShell
+  -> "Ejecutar como administrador".
+
+  Las líneas que empiezan con  >  son el comando que tienes que escribir
+  (sin el símbolo  > ).
+
+
+==============================================================================
+ 1. INSTALAR EL COMPILADOR (solo la primera vez)
+==============================================================================
+
+ 1.1  Comprobar que tienes winget (el instalador de paquetes de Windows)
+ ----------------------------------------------------------------------------
+   > winget --version
+
+   Debe mostrar algo como  v1.9.xxxx .  Si dice que no existe, instala
+   "Instalador de aplicación" (App Installer) desde la Microsoft Store.
+
+
+ 1.2  Instalar MinGW-w64 (WinLibs, GCC)
+ ----------------------------------------------------------------------------
+   > winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e --source winget
+
+   Qué significa cada parte:
+     install ...........  instala un programa
+     --id ..............  el identificador exacto del paquete
+     -e ................  coincidencia exacta del id (no instala otro parecido)
+     --source winget ...  usa el catálogo oficial de winget
+
+   Tarda unos minutos. Al terminar dice "Successfully installed".
+
+
+ 1.3  CERRAR Y VOLVER A ABRIR la terminal
+ ----------------------------------------------------------------------------
+   El instalador agrega g++ al PATH, pero la ventana que ya estaba abierta no
+   se entera. Ciérrala y abre otra.
+
+
+ 1.4  Comprobar que g++ funciona
+ ----------------------------------------------------------------------------
+   > g++ --version
+
+   Debe decir  g++.exe (MinGW-W64 x86_64-msvcrt-posix-seh ...) 16.2.0
+
+   PROBLEMA CONOCIDO: si sale el error  0xC0000135  o no aparece nada, el
+   acceso directo de winget no encuentra las DLL del compilador. Solución
+   (PowerShell), para esa ventana:
+
+   > $env:Path = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;" + $env:Path
+
+   Después vuelve a probar  g++ --version .
+
+
+==============================================================================
+ 2. COMPILAR VERCONEXIONES
+==============================================================================
+
+ 2.1  Entrar a la carpeta del proyecto
+ ----------------------------------------------------------------------------
+   > cd "$env:USERPROFILE\Desktop\VerConexiones"
+
+   cd = "change directory": te mueve a esa carpeta.
+   (En CMD usa:  cd "%USERPROFILE%\Desktop\VerConexiones" )
+
+
+ 2.2  Forma fácil: usar el script
+ ----------------------------------------------------------------------------
+   > .\build_mingw.bat
+
+   Si todo sale bien termina con:  Listo: VerConexiones.exe
+   El .exe nuevo reemplaza al anterior en la misma carpeta.
+   IMPORTANTE: cierra VerConexiones antes de compilar, si no Windows no deja
+   reemplazar el .exe ("Permission denied").
+
+
+ 2.3  Forma manual: los mismos pasos del script, uno por uno
+ ----------------------------------------------------------------------------
+   a) Crear una carpeta para archivos temporales:
+
+   > mkdir obj
+
+   b) Crear un "manifiesto vacío". MinGW mete su propio manifiesto en todos
+      los .exe y choca con el nuestro (app.manifest). Este archivo vacío lo
+      reemplaza:
+
+   > echo. > obj\empty.c
+   > gcc -c obj\empty.c -o obj\default-manifest.o
+
+      gcc -c ....  compila sin enlazar; genera un archivo objeto (.o)
+      -o .........  nombre del archivo de salida
+
+   c) Compilar los recursos (manifiesto + versión) a un objeto:
+
+   > windres app.rc -O coff -o obj\app_res.o
+
+      windres ....  compilador de recursos de Windows
+      -O coff ....  formato que entiende g++
+
+   d) Compilar y enlazar el programa (todo en UNA línea):
+
+   > g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s main.cpp obj\app_res.o -o VerConexiones.exe -liphlpapi -lws2_32 -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid
+
+      Qué significa cada opción:
+        -Bobj\ ........  busca primero en obj\ (usa nuestro manifiesto vacío)
+        -O2 ...........  optimiza el código (más rápido)
+        -std=c++17 ....  usa el estándar C++17
+        -municode .....  el programa usa Unicode (wWinMain, acentos, ñ)
+        -mwindows .....  app de ventanas: no abre una consola negra
+        -static .......  mete las librerías de C++ dentro del .exe, así no
+                          necesita DLLs extra en otra PC
+        -s ............  quita símbolos de depuración (.exe más pequeño)
+        main.cpp ......  el código fuente
+        obj\app_res.o .  los recursos compilados en el paso c
+        -o VerConexiones.exe  nombre del ejecutable final
+        -lXXXX ........  enlaza la librería XXXX de Windows (ver
+                          REQUISITOS.txt, sección 3)
+
+   e) (Opcional) Ver todos los avisos del compilador, útil al editar código:
+
+   > g++ -Bobj\ -O2 -std=c++17 -Wall -Wextra -municode -mwindows -static -s main.cpp obj\app_res.o -o VerConexiones.exe -liphlpapi -lws2_32 -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid
+
+      -Wall -Wextra ..  activa casi todos los avisos
+
+
+ 2.4  Con Visual Studio en vez de MinGW
+ ----------------------------------------------------------------------------
+   Abre "Developer Command Prompt for VS 2022" (o tu versión) desde el menú
+   Inicio, y luego:
+
+   > cd "%USERPROFILE%\Desktop\VerConexiones"
+   > build_msvc.bat
+
+   O a mano:
+
+   > rc /nologo /fo app.res app.rc
+   > cl /nologo /O2 /MT /EHsc /std:c++17 /utf-8 /W3 main.cpp app.res /FeVerConexiones.exe /link /SUBSYSTEM:WINDOWS /MANIFEST:NO
+
+      /O2 ............  optimiza
+      /MT ............  runtime estático: no pide "Visual C++ Redistributable"
+      /EHsc ..........  manejo de excepciones de C++ estándar
+      /utf-8 .........  el código fuente está en UTF-8 (acentos)
+      /Fe ............  nombre del .exe
+      /SUBSYSTEM:WINDOWS  app de ventanas (sin consola)
+      /MANIFEST:NO ...  no generar otro manifiesto (ya va en app.rc)
+
+   Para 32 bits usa "x86 Native Tools Command Prompt" con los mismos
+   comandos.
+
+
+ 2.5  Con CMake
+ ----------------------------------------------------------------------------
+   > cmake -B build
+   > cmake --build build --config Release
+
+      -B build ......  genera los archivos de compilación en la carpeta build
+      --config Release  compila optimizado (sin depuración)
+
+   El .exe queda en  build\Release\VerConexiones.exe  (Visual Studio) o en
+   build\VerConexiones.exe  (MinGW).
+
+
+==============================================================================
+ 3. EJECUTAR VERCONEXIONES
+==============================================================================
+
+   Normal (doble clic en VerConexiones.exe), o desde la terminal:
+
+   > .\VerConexiones.exe
+
+   Como administrador (para "Consumo por app" y "Cerrar conexión"):
+
+   > Start-Process .\VerConexiones.exe -Verb RunAs
+
+   Maximizado:
+
+   > Start-Process .\VerConexiones.exe -WindowStyle Maximized
+
+   O dentro del programa: botón "Reiniciar como admin".
+
+
+==============================================================================
+ 4. ATAJOS DE TECLADO DENTRO DE VERCONEXIONES
+==============================================================================
+
+   Ctrl+1 .....  pestaña Conexiones
+   Ctrl+2 .....  pestaña Puertos abiertos
+   Ctrl+3 .....  pestaña Consumo por app
+   F5 .........  actualizar ahora
+   Ctrl+F .....  ir al buscador
+   Esc ........  limpiar el buscador
+   Ctrl+C .....  copiar la fila seleccionada
+   Ctrl+E .....  exportar la pestaña actual a CSV (Excel)
+   Ctrl+P .....  pausar / reanudar
+   Doble clic .  Conexiones: ver detalles
+                 Puertos / Apps: ver las conexiones de esa app
+   Clic derecho  menú con más opciones (copiar, filtrar, abrir carpeta,
+                 cerrar conexión, finalizar proceso)
+
+
+==============================================================================
+ 5. CÓMO USAR EL BUSCADOR
+==============================================================================
+
+   Escribe una o varias palabras separadas por espacio. Se muestran las filas
+   que contienen TODAS las palabras. Busca en todas las columnas.
+
+   chrome ............  todo lo de Chrome
+   443 ...............  todo lo que use el puerto 443 (HTTPS)
+   chrome 443 ........  Chrome Y puerto 443
+   192.168 ...........  direcciones de tu red local
+   -svchost ..........  todo MENOS svchost  (el guion excluye)
+   svchost -listen ...  svchost, sin las que están escuchando
+   established -chrome  conexiones establecidas que no son de Chrome
+
+
+==============================================================================
+ 6. COMANDOS DE WINDOWS EQUIVALENTES (para comparar con VerConexiones)
+==============================================================================
+
+   Ver todas las conexiones con su PID (como la pestaña Conexiones):
+
+   > netstat -ano
+
+      -a  todas las conexiones y puertos en escucha
+      -n  números en vez de nombres (más rápido)
+      -o  muestra el PID del proceso
+
+   Lo mismo, con el nombre del programa (necesita admin):
+
+   > netstat -abno
+
+   Solo los puertos en escucha (como la pestaña Puertos abiertos):
+
+   > Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Format-Table LocalAddress,LocalPort,OwningProcess
+
+   Puertos UDP abiertos:
+
+   > Get-NetUDPEndpoint | Sort-Object LocalPort | Format-Table LocalAddress,LocalPort,OwningProcess
+
+   ¿Qué programa es el PID 1234?
+
+   > Get-Process -Id 1234
+
+   ¿Quién usa el puerto 443?
+
+   > Get-NetTCPConnection -LocalPort 443 -ErrorAction SilentlyContinue
+   > Get-NetTCPConnection -RemotePort 443 | Select-Object RemoteAddress,OwningProcess
+
+   Cerrar un programa por PID (cuidado: pierde lo no guardado):
+
+   > Stop-Process -Id 1234
+
+
+==============================================================================
+ 7. DESINSTALAR EL COMPILADOR (si ya no lo necesitas)
+==============================================================================
+
+   > winget uninstall --id BrechtSanders.WinLibs.POSIX.MSVCRT
+
+   VerConexiones.exe sigue funcionando sin el compilador.

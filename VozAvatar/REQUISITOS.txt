@@ -1,0 +1,48 @@
+VozAvatar - cambia tu voz en tiempo real y tu cara por un avatar
+Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ NECESITA
+- Windows 10 u 11 (64 bits). No necesita administrador ni instalar nada.
+- Un micrófono. Mejor con AUDÍFONOS: con altavoces el micrófono se oye
+  a sí mismo y pita.
+- Una webcam (opcional). Sin cámara el avatar se mueve solo y mira al ratón.
+
+USAR LA VOZ CAMBIADA EN DISCORD, ZOOM, WHATSAPP PC, OBS, JUEGOS...
+Windows no deja que un programa "sea" un micrófono por sí solo. Para eso
+se usa un cable de audio virtual (gratis):
+  1. Instala VB-CABLE desde la página oficial de VB-Audio (vb-audio.com/Cable).
+     Es un driver: lo instalas tú, como administrador, y reinicias.
+  2. En VozAvatar, en "Salida", elige ★ CABLE Input.
+  3. En Discord / Zoom / OBS elige como micrófono "CABLE Output".
+  4. Para oírte tú mismo, marca "Escucharme en:" y elige tus audífonos.
+VozAvatar NO instala ese driver por ti.
+
+USAR EL AVATAR EN OBS O TIKTOK LIVE STUDIO
+  1. Pulsa "Ventana para OBS".
+  2. Clic derecho en esa ventana: tamaño 1280x720, 720x1280 (vertical,
+     TikTok) o 1080x1080, sin bordes y siempre encima.
+  3. En OBS: Fuentes -> + -> Captura de ventana -> "VozAvatar - Avatar".
+     Con fondo "Verde croma": clic derecho en la fuente -> Filtros ->
+     Clave de croma, para quitar el verde.
+  4. Para usarlo como cámara en Zoom/Meet/Discord: en OBS pulsa
+     "Iniciar cámara virtual" y en esas apps elige "OBS Virtual Camera".
+     (Windows 10 no trae cámara virtual propia; OBS sí.)
+  En TikTok LIVE Studio: añade fuente "Ventana" / "Captura de ventana".
+
+SEGUIMIENTO DE LA CARA
+- Enciende la cámara, pon tu cara dentro del recuadro amarillo y pulsa
+  "Calibrar cara" (cuenta 2 segundos). Aprende el color de tu piel.
+- Funciona mejor con buena luz de frente y un fondo que no sea del color
+  de tu piel. Si se pierde, vuelve al centro o calibra otra vez.
+- "Movimiento" = cuánto se mueve el avatar con tu cabeza. "Tamaño" = escala.
+- Fondo "Mi cámara (máscara sobre la cara)" pone el avatar encima de tu
+  cara en el video real.
+
+MIS IMÁGENES
+- "Mis imágenes PNG": elige tu personaje con la boca cerrada y luego con
+  la boca abierta (PNG con fondo transparente). Habla y cambia de imagen.
+
+PRIVACIDAD
+- Todo se procesa en tu PC. No se envía nada a internet.
+- Solo se graba algo si pulsas "Grabar mi voz" o "Foto PNG".
