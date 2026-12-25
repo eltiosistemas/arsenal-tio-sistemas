@@ -1,0 +1,67 @@
+=====================================================================
+  HASHEADOR - Qué necesitas para compilarlo y usarlo
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+Calcula los hashes más usados de archivos, carpetas enteras y texto:
+  CRC32     rápido, detecta errores de copia (ZIP, SFV). No es seguro.
+  MD5       el clásico de las descargas. Roto para seguridad (colisiones).
+  SHA-1     Git, torrents, certificados viejos. Roto (colisiones).
+  SHA-256   el estándar actual: ISOs de Linux/Windows, VirusTotal, Bitcoin.
+  SHA-384   SHA-512   la familia SHA-2 más larga.
+  SHA3-256  el estándar más nuevo (Keccak, FIPS 202).
+  NTLM      el hash con que Windows guarda las contraseñas (solo texto).
+
+- Arrastra archivos o carpetas (con subcarpetas), o usa "Enviar a".
+- "Texto": hashes de una palabra/contraseña al instante.
+- "Comparar con": pega el hash de la página de descarga y la fila que
+  coincide se pone VERDE (detecta solo el algoritmo por el largo).
+- "Verificar": abre un .sha256 / .md5 / .sha1 / .sha512 / SHA256SUMS
+  (formato sha256sum), formato BSD "SHA256 (archivo) = hash" o .sfv,
+  y comprueba todos: correctos, fallan, no existen.
+- Comparar 2 archivos (clic derecho con 2 seleccionados).
+- Guardar en .sha256/.md5/... (compatible con sha256sum) o CSV con todo.
+- Buscar el archivo en VirusTotal por su SHA-256 (abre el navegador).
+- Recuerda qué algoritmos tienes marcados.
+
+PROBADO EN ESTA PC (24/12/2026, Intel i7-6700HQ)
+-----------------------------------------------
+  Comparado con Python (hashlib/zlib): 77 de 77 hashes idénticos,
+  con archivos de 0, 1, 135, 136, 137 (borde de bloque de SHA3), 1000 bytes,
+  1 MB y 304 MB. NTLM("password") = 8846f7eaee8fb117ad06bdd830b7586c (correcto).
+  Velocidad de cada uno:  CRC32 1.3 GB/s   MD5 405 MB/s   SHA-1 432 MB/s
+     SHA-256 182 MB/s   SHA-384 304 MB/s   SHA-512 314 MB/s   SHA3-256 234 MB/s
+  Los 7 a la vez: 145 MB/s (el archivo se lee una sola vez y cada algoritmo
+  corre en su propio núcleo; manda el más lento). Con un disco duro HDD el
+  límite suele ser el disco (~100 MB/s).
+  Verificación con un SHA256SUMS: detectó 2 correctos, 1 alterado y 1 que falta.
+
+PARA USARLO
+-----------
+- Windows 7 / 8 / 10 / 11. NO necesita administrador.
+
+PARA COMPILARLO
+---------------
+Opción A (la que usé): MinGW-w64 de WinLibs (g++ 16.2)
+  1) winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  2) Agregar al PATH la carpeta real mingw64\bin (ver COMANDOS.txt)
+  3) Ejecutar build_mingw.bat  ->  Hasheador.exe (sin DLLs extra)
+Opción B: Visual Studio 2019/2022 -> Developer Command Prompt -> build_msvc.bat
+
+ARCHIVOS
+--------
+  main.cpp    Ventana, lista, texto, comparar, verificar, guardar, menú, teclas.
+  hashes.h    Motor: CRC32 (slicing-by-8), SHA3-256 (Keccak desenrollado),
+              MD5/SHA-1/SHA-2/MD4 con CNG de Windows (bcrypt), lectura en
+              paralelo para archivos grandes, colas de trabajo.
+  comun.h, ui_oscuro.h   Utilidades y modo oscuro con fondo difuminado.
+
+APIs DE WINDOWS
+---------------
+  BCryptOpenAlgorithmProvider / BCryptCreateHash / BCryptHashData / BCryptFinishHash
+  CreateFile (FILE_FLAG_SEQUENTIAL_SCAN) + ReadFile en bloques de 4 MB
+  DragAcceptFiles / WM_DROPFILES          arrastrar y soltar
+  WM_COPYDATA                             "Enviar a" con el programa ya abierto
+  IShellLink                              acceso directo en el menú "Enviar a"

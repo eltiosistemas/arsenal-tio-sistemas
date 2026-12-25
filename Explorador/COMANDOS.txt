@@ -1,0 +1,21 @@
+﻿ATAJOS
+  Ctrl+T pestana nueva   Ctrl+W cerrar   Ctrl+Tab / Ctrl+Mayus+Tab cambiar   Ctrl+1..9 ir a pestana
+  Alt+Izq / Alt+Der atras / adelante (y botones laterales del raton)   Alt+Arriba o Retroceso subir
+  Ctrl+L, Alt+D o F4 escribir ruta   Ctrl+F o F3 buscar   F5 actualizar   Ctrl+H ocultos   Alt+P vista previa
+  Enter abrir   Ctrl+Enter o clic central: carpeta en pestana nueva   F2 renombrar
+  Ctrl+C / Ctrl+X / Ctrl+V copiar / cortar / pegar   Ctrl+Mayus+C copiar ruta
+  Supr papelera   Mayus+Supr eliminar para siempre (Windows pregunta)   Ctrl+Mayus+N carpeta nueva
+  Ctrl+A seleccionar todo   Alt+Enter propiedades   Tecla menu o Mayus+F10 menu contextual
+
+BUSCAR (escribe y Enter; Esc vuelve a la carpeta)
+  factura 2026            el nombre debe tener todas las palabras
+  *.pdf  foto_??.jpg      comodines
+  ext:pdf,docx            extensiones
+  tipo:imagen|video|audio|documento|codigo|comprimido|programa|carpeta
+  tam:>100mb  tam:<50kb   tamano
+  fecha:hoy|ayer|semana|mes|ano|2025
+  contiene:"texto"        dentro de los archivos (se saltan binarios, video, ISO, discos virtuales)
+
+LINEA DE COMANDOS
+  Explorador.exe [carpeta]                              abre la carpeta en una pestana nueva
+  Explorador.exe /buscar CARPETA "consulta" salida.txt  busca sin ventana y guarda los resultados

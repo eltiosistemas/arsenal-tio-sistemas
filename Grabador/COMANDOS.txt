@@ -1,0 +1,129 @@
+=====================================================================
+  GRABADOR - comandos y uso detallado
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+1) COMPILAR
+-----------
+PowerShell, con MinGW (WinLibs) instalado con winget:
+
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+  cmd /c build_mingw.bat   (desde la carpeta de la herramienta)
+
+Lo que hace build_mingw.bat por dentro:
+  windres app.rc -O coff -o obj\app.res.o
+  g++ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra
+      main.cpp obj\app.res.o -o Grabador.exe
+      -ld3d11 -ldxgi -lmfplat -lmfreadwrite -lmfuuid -lmf -lgdiplus
+      -lmsimg32 -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32
+      -luser32 -ladvapi32 -lole32 -loleaut32 -luuid -lpropsys -lwinmm
+      -ldwmapi
+
+Con Visual Studio: abre "x64 Native Tools Command Prompt" y ejecuta
+  build_msvc.bat
+
+Si Grabador.exe está abierto no se puede sobrescribir: ciérralo antes.
+
+2) USO DE LA VENTANA
+--------------------
+FUENTE
+  Pantalla  - elige el monitor.
+  Ventana   - elige una ventana de la lista (se actualiza al abrirla, o
+              con el botón ↻).
+              "Capturar la ventana aunque esté tapada" usa PrintWindow:
+              graba la ventana aunque haya otra encima. Algunos
+              programas (navegadores, juegos con GPU) salen en negro
+              así; el Grabador lo detecta y pasa a recortarla de la
+              pantalla, y avisa en la vista previa (déjala delante).
+  Región    - "Elegir región...": la pantalla se congela y oscurece.
+              Arrastra un rectángulo, o haz clic sobre una ventana o un
+              monitor para elegirlo entero. Esc o clic derecho cancela.
+              Durante la grabación se ve un borde (morado = listo,
+              rojo = grabando, amarillo = pausa) que NO sale en el vídeo.
+  Mostrar el cursor / Marca de agua @tio.sistemas.
+  No mostrar el Grabador en la grabación: su ventana no aparece en los
+              vídeos ni en las capturas (Windows 10 2004 o más).
+
+MEZCLADOR DE AUDIO
+  Audio del escritorio: lo que suena en los altavoces/auriculares.
+  Micrófono.
+  Cada uno: activar, dispositivo, vúmetro (verde/amarillo/rojo) y
+  volumen de 0 a 200 %. Si un dispositivo se desconecta se vuelve a
+  conectar solo.
+
+AJUSTES DE SALIDA
+  Fotogramas 15/24/30/60, Calidad (Normal / Alta / Muy alta),
+  Resolución 100/75/66/50 %, carpeta, cuenta atrás de 3 s.
+  Abajo se ve cómo saldrá el vídeo: tamaño, fps y Mbps aproximados.
+  El codificador por hardware (Intel/NVIDIA/AMD) se usa si existe; si no,
+  el de software de Windows.
+
+CONTROLES Y ATAJOS (funcionan aunque el Grabador esté minimizado)
+  F9        empezar / parar la grabación
+  F10       pausa / seguir (la pausa no cuenta en el vídeo)
+  F8        captura de la fuente actual (PNG + portapapeles)
+  Ctrl+F8   captura de una región (PNG + portapapeles)
+  Doble clic en la vista previa = empezar / parar.
+  Si otro programa ya usa un atajo, se avisa en "Ajustes de salida".
+
+LISTA DE GRABACIONES Y CAPTURAS
+  Doble clic abre el archivo. Clic derecho: Abrir, Mostrar en la
+  carpeta, Copiar la ruta, Enviar a la papelera, Actualizar.
+
+Barra de abajo: estado y tiempo, fps reales y fotogramas perdidos,
+tamaño y Mbps del archivo, uso de CPU, último mensaje.
+
+3) MODOS SIN VENTANA (para scripts y pruebas)
+---------------------------------------------
+Grabar N segundos de la pantalla principal:
+  Grabador.exe /grabar C:\ruta\video.mp4 10
+  Grabador.exe /grabar C:\ruta\video.mp4 10 60 50 sinaudio
+     (segundos, fps, escala %, y "sinaudio" para no grabar audio)
+  Crea además video.mp4.txt con: resolución, codificador, fotogramas,
+  perdidos, fps reales, tiempo por paso, dispositivos de audio y la
+  duración leída del archivo terminado.
+
+Captura de pantalla:
+  Grabador.exe /captura C:\ruta\foto.png
+  (+ foto.png.txt con el método usado)
+
+Sacar un fotograma de un vídeo y comprobarlo:
+  Grabador.exe /miniatura C:\ruta\video.mp4 C:\ruta\frame.png 3
+  (+ frame.png.txt: duración, tamaño, si tiene audio, y pico/nivel del
+   audio para ver si se grabó sonido)
+
+Ejemplo en PowerShell esperando a que termine:
+  Start-Process .\Grabador.exe -ArgumentList '/grabar "C:\temp\v.mp4" 5' -Wait
+  Get-Content C:\temp\v.mp4.txt
+
+4) CÓMO FUNCIONA (resumen técnico)
+----------------------------------
+- Captura: DXGI Desktop Duplication (la GPU entrega cada fotograma
+  nuevo de la pantalla). Se guarda una copia en la GPU y se recorta la
+  zona pedida, así no se pierde imagen aunque la pantalla no cambie.
+  Si DXGI no está disponible, BitBlt de GDI. Ventanas tapadas:
+  PrintWindow(PW_RENDERFULLCONTENT).
+- Vídeo: el reloj de alto rendimiento decide el número de fotograma
+  (tiempo × fps); si se salta alguno se cuenta como perdido y el
+  anterior dura más, así el vídeo no se adelanta ni se atrasa.
+  BGRA -> NV12 (BT.709) en varios núcleos, luego el codificador H.264
+  de Media Foundation, GOP de 2 s.
+- Audio: WASAPI en modo compartido. Loopback para el escritorio y
+  captura para el micrófono; se pasa todo a estéreo 48 kHz, se mezcla
+  en bloques de 10 ms siguiendo el reloj de la grabación y se codifica
+  a AAC 192 kbps.
+- La vista previa se reescala en su propio hilo para no frenar la
+  grabación.
+
+5) PROBLEMAS FRECUENTES
+-----------------------
+- "No se pudo grabar": la carpeta no existe o no se puede escribir, o
+  falta Media Foundation (Windows N: instalar Media Feature Pack).
+- Vídeo negro de una ventana: quita "Capturar la ventana aunque esté
+  tapada" o usa Región/Pantalla.
+- Pantalla negra en portátiles con dos GPU: ejecuta el Grabador en la
+  misma GPU que la pantalla (Configuración > Pantalla > Gráficos).
+- Sin sonido del escritorio: comprueba que el dispositivo elegido es el
+  que está sonando (el vúmetro debe moverse).
+- Archivos creados: solo los vídeos/capturas en la carpeta elegida y la
+  clave del registro HKCU\Software\tio.sistemas\Grabador.

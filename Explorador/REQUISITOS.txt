@@ -1,0 +1,26 @@
+﻿EXPLORADOR - Created by @tio.sistemas (TikTok)
+==============================================
+
+REQUISITOS
+- Windows 10 u 11 (64 bits). Un solo archivo: Explorador.exe, no instala nada.
+- Guarda pestanas, favoritos y opciones en %APPDATA%\Explorador\config.txt.
+
+QUE HACE
+- Pestanas: Ctrl+T, clic central para cerrar, arrastrar para ordenar, menu con clic derecho.
+  Se guardan al cerrar y vuelven al abrir.
+- Barra de ruta con migas (clic en cualquier parte de la ruta) que se vuelve campo de texto
+  (Ctrl+L) con autocompletado.
+- Barra lateral: accesos rapidos, favoritos (estrella) y discos con su espacio libre.
+- Lista con iconos de Windows, colores por tipo, orden por columna (nombres naturales),
+  vistas Detalles / Iconos grandes / Lista, ocultos (Ctrl+H). Se actualiza sola.
+- Vista previa: imagenes (con giro EXIF), texto y codigo, hexadecimal para binarios,
+  miniaturas de Windows (video, PDF, Office), duracion y resolucion de videos,
+  version de programas, destino de accesos directos, tamano total de carpetas.
+- Buscador recursivo en la carpeta abierta: palabras, comodines, ext:, tipo:, tam:, fecha:
+  y contiene:"texto" (busca DENTRO de los archivos con 4 hilos).
+- Menu contextual real de Windows (Enviar a, WinRAR, VLC, Propiedades...).
+- Copiar / cortar / pegar compatible con el Explorador de Windows, papelera,
+  renombrar (F2), carpeta nueva, arrastrar y soltar desde y hacia otros programas.
+
+COMPILAR
+- build_mingw.bat (MinGW-w64) o build_msvc.bat (Visual Studio).

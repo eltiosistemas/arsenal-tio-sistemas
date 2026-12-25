@@ -1,0 +1,215 @@
+MONITOR DEL SISTEMA - INSTRUCCIONES
+===================================
+
+Archivos en esta carpeta:
+  - EstadoSistema.ps1 : el script que muestra hora, RAM y discos.
+  - Ejecutar.bat      : lanzador para abrirlo con doble clic (la forma mas facil).
+  - Conexiones.ps1    : script de conexiones de red y puertos abiertos.
+  - Ejecutar_Conexiones.bat : lanzador del script de conexiones.
+  - Discos.ps1        : vista rapida de discos duros (cantidad, salud, capacidad, uso).
+  - Ejecutar_Discos.bat : lanzador del script de discos.
+  - BuscarAmenazas.ps1 : busqueda basica de sospechas de virus/malware.
+  - Ejecutar_BuscarAmenazas.bat : lanzador del script de amenazas.
+  - Procesos.ps1      : que programas consumen mas CPU, RAM y disco.
+  - Ejecutar_Procesos.bat : lanzador del script de procesos.
+  - Red.ps1           : que programas consumen mas red / ancho de banda.
+  - Ejecutar_Red.bat  : lanzador del script de red.
+  - LEEME.txt         : este archivo.
+
+
+FORMA 1 - LA MAS FACIL (doble clic)
+-----------------------------------
+Haz doble clic en "Ejecutar.bat".
+Se abre una ventana con el reporte. Presiona Enter para cerrarla.
+
+
+FORMA 2 - DESDE POWERSHELL
+--------------------------
+1. Abre PowerShell.
+2. Copia y pega estas lineas:
+
+   cd "$env:USERPROFILE\Desktop\MonitorSistema"
+   powershell -ExecutionPolicy Bypass -File .\EstadoSistema.ps1
+
+
+GUARDAR EL REPORTE EN UN ARCHIVO .TXT
+-------------------------------------
+Agrega -Guardar al final:
+
+   powershell -ExecutionPolicy Bypass -File .\EstadoSistema.ps1 -Guardar
+
+Se crea un archivo "Reporte_FECHA_HORA.txt" dentro de esta misma carpeta.
+
+
+QUE SIGNIFICA CADA ESTADO
+-------------------------
+RAM:
+  OK       = menos de 75% en uso
+  ALTO     = entre 75% y 89% (cierra programas que no uses)
+  CRITICO  = 90% o mas (el equipo puede ir lento)
+
+DISCOS (espacio):
+  OK       = menos de 80% lleno
+  ALTO     = entre 80% y 89% (conviene liberar espacio)
+  CRITICO  = 90% o mas (libera espacio pronto)
+
+SALUD DE LOS DISCOS:
+  Healthy   = el disco esta bien
+  Warning   = revisar, puede estar fallando (haz copia de seguridad)
+  Unhealthy = el disco tiene problemas, respalda tus datos YA
+
+
+=====================================================
+SCRIPT 2: CONEXIONES Y PUERTOS (Conexiones.ps1)
+=====================================================
+Muestra:
+  1) Que programas estan conectados y a que IPs / servidores.
+  2) Que puertos TCP estan abiertos (escuchando) y que programa los abre.
+  3) Que puertos UDP estan abiertos.
+
+COMO USARLO:
+  - Doble clic en "Ejecutar_Conexiones.bat".
+  - RECOMENDADO: clic derecho en "Ejecutar_Conexiones.bat" > "Ejecutar como
+    administrador". Asi ves el nombre de TODOS los programas.
+
+OPCIONES (desde PowerShell, dentro de esta carpeta):
+  powershell -ExecutionPolicy Bypass -File .\Conexiones.ps1 -ResolverNombres
+      -> intenta mostrar el nombre del servidor (ej: google.com). Tarda un poco mas.
+  powershell -ExecutionPolicy Bypass -File .\Conexiones.ps1 -Guardar
+      -> guarda el reporte en "Conexiones_FECHA_HORA.txt" en esta carpeta.
+  Puedes combinar ambas: -ResolverNombres -Guardar
+
+COMO LEER EL REPORTE:
+  - "Accesible desde la red": ese puerto puede recibir conexiones de otros
+    equipos. Revisa que sepas que programa es.
+  - "Solo este equipo": solo lo usan programas de tu propio PC, no es riesgo externo.
+  - Puertos normales de Windows: 135, 139, 445 (compartir archivos/red),
+    5040, 49664-49670 (servicios internos de Windows). Suelen ser normales.
+  - Si ves un programa que no conoces conectado a internet, busca su nombre
+    en Google o revisa su ruta en el Administrador de tareas.
+
+
+=====================================================
+SCRIPT 3: DISCOS DUROS (Discos.ps1)
+=====================================================
+Vista rapida de:
+  - Cuantos discos fisicos tienes, modelo, tipo (HDD/SSD) y capacidad.
+  - Salud del disco, temperatura y horas de uso.
+  - Particiones con barra de uso (usado / libre).
+  - Espacio SIN ASIGNAR (parte del disco que no estas usando).
+  - Resumen final: TODO BIEN o REVISAR.
+
+COMO USARLO:
+  - Doble clic en "Ejecutar_Discos.bat"
+    (mejor con clic derecho > "Ejecutar como administrador").
+  - Para guardarlo en un .txt:
+    powershell -ExecutionPolicy Bypass -File .\Discos.ps1 -Guardar
+
+TEMPERATURA DEL DISCO:
+  menos de 45 C = normal | 45-54 C = algo tibio | 55 C o mas = caliente
+
+
+=====================================================
+SCRIPT 4: BUSCAR AMENAZAS (BuscarAmenazas.ps1)
+=====================================================
+IMPORTANTE: NO es un antivirus y NO borra nada. Solo muestra SOSPECHAS.
+
+Revisa:
+  1) Windows Defender / antivirus instalado y amenazas recientes.
+  2) Procesos raros: corriendo desde Temp/Descargas, sin firma, nombres que
+     imitan a Windows (ej. "scvhost"), PowerShell con comandos ocultos.
+  3) Conexiones: programas sin firma conectados a internet, puertos tipicos
+     de malware, IPs en lista negra (opcion -ListaNegra).
+  4) Autoarranque: registro Run/RunOnce, Winlogon, carpeta Inicio, tareas
+     programadas, servicios y archivo hosts.
+  5) VirusTotal: revisa la huella (hash) de los archivos sospechosos.
+
+COMO USARLO:
+  - Clic derecho en "Ejecutar_BuscarAmenazas.bat" > "Ejecutar como administrador".
+
+OPCIONES (desde PowerShell, dentro de esta carpeta):
+  powershell -ExecutionPolicy Bypass -File .\BuscarAmenazas.ps1 -ListaNegra
+      -> descarga la lista publica de IPs de malware de abuse.ch y la compara
+         con tus conexiones.
+  powershell -ExecutionPolicy Bypass -File .\BuscarAmenazas.ps1 -VirusTotal
+      -> consulta los archivos sospechosos en VirusTotal (necesita clave API).
+  powershell -ExecutionPolicy Bypass -File .\BuscarAmenazas.ps1 -EscaneoDefender
+      -> lanza un escaneo rapido de Windows Defender (si lo tienes).
+  powershell -ExecutionPolicy Bypass -File .\BuscarAmenazas.ps1 -Guardar
+      -> guarda el reporte en "Amenazas_FECHA_HORA.txt".
+  Combinadas: -ListaNegra -VirusTotal -Guardar
+
+COMO ACTIVAR VIRUSTOTAL (gratis):
+  1. Crea una cuenta en https://www.virustotal.com
+  2. Entra a tu perfil > "API Key" y copia la clave.
+  3. En esta carpeta crea un archivo llamado  vt_apikey.txt
+     y pega SOLO la clave en la primera linea. Guarda.
+  4. Ejecuta el script con -VirusTotal.
+  Solo se envia la huella SHA256 del archivo, NO el archivo.
+  La cuenta gratis permite 4 consultas por minuto (el script espera solo).
+  NO compartas tu archivo vt_apikey.txt con nadie.
+  Sin clave, el script te da enlaces de VirusTotal para revisarlos a mano.
+
+COMO LEER LOS RESULTADOS:
+  [ALTO]  = revisar ya.
+  [MEDIO] = revisar si no reconoces el programa.
+  [BAJO]  = informativo, casi siempre inofensivo.
+  "Sin firma" NO significa virus: muchos programas legitimos no estan firmados.
+  Si sale un PowerShell con "comando oculto" y estabas usando la app de Claude
+  en ese momento, normalmente es la propia app (ejecutalo con ella cerrada
+  para confirmar).
+
+
+=====================================================
+SCRIPT 5: CONSUMO DE PROCESOS (Procesos.ps1)
+=====================================================
+Muestra el TOP de programas que mas consumen:
+  - CPU (procesador), medido en tiempo real durante unos segundos.
+  - RAM (memoria).
+  - Disco (lectura + escritura por segundo).
+Agrupa los procesos del mismo programa (ej: un navegador abre muchos).
+
+COMO USARLO:
+  - Doble clic en "Ejecutar_Procesos.bat".
+
+OPCIONES (desde PowerShell, dentro de esta carpeta):
+  powershell -ExecutionPolicy Bypass -File .\Procesos.ps1 -Segundos 10
+      -> mide durante 10 segundos (mas preciso).
+  powershell -ExecutionPolicy Bypass -File .\Procesos.ps1 -Top 20
+      -> muestra los 20 que mas consumen.
+  powershell -ExecutionPolicy Bypass -File .\Procesos.ps1 -Guardar
+      -> guarda el reporte en "Procesos_FECHA_HORA.txt".
+
+NOTA: el % de CPU es sobre el total del procesador (todos los nucleos = 100%).
+
+
+=====================================================
+SCRIPT 6: CONSUMO DE RED (Red.ps1)
+=====================================================
+Muestra que programas usan mas internet / ancho de banda:
+  - Velocidad total del equipo (descarga y subida).
+  - Top de programas con su descarga, subida, total y a que IPs van.
+  - Trafico "no atribuido" (UDP) y que programas podrian estar usandolo.
+
+COMO USARLO:
+  - Doble clic en "Ejecutar_Red.bat". Necesita Administrador: si no lo es,
+    Windows te pedira permiso y se abre en una ventana nueva.
+  - Mientras mide (10 s), usa internet normalmente.
+
+OPCIONES (desde PowerShell, dentro de esta carpeta):
+  powershell -ExecutionPolicy Bypass -File .\Red.ps1 -Segundos 30
+      -> mide durante 30 segundos (mas preciso).
+  powershell -ExecutionPolicy Bypass -File .\Red.ps1 -Top 15
+  powershell -ExecutionPolicy Bypass -File .\Red.ps1 -Guardar
+      -> guarda el reporte en "Red_FECHA_HORA.txt".
+
+UNIDADES: 1 MB/s = 8 Mbps. Tu plan de internet se mide en Mbps.
+NOTA: Windows solo reporta por programa el trafico TCP. El UDP (streaming
+en vivo, llamadas, juegos) sale como "no atribuido" con la lista de programas
+que tienen puertos UDP abiertos.
+
+
+SI APARECE UN ERROR DE "EJECUCION DE SCRIPTS DESHABILITADA"
+-----------------------------------------------------------
+Usa "Ejecutar.bat" o el comando con -ExecutionPolicy Bypass de arriba;
+asi funciona sin cambiar ninguna configuracion de Windows.

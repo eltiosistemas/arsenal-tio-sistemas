@@ -1,0 +1,61 @@
+=====================================================================
+  HASHEADOR - Todos los comandos, explicados
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+1) COMPILADOR (una vez)
+----------------------
+  winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;$env:PATH"
+
+2) COMPILAR
+-----------
+  cmd /c build_mingw.bat   (desde la carpeta de la herramienta)
+
+  Por dentro:
+  windres app.rc -O coff -o obj\app_res.o
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s -Wall -Wextra ^
+      main.cpp obj\app_res.o -o Hasheador.exe ^
+      -lbcrypt -lversion -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 ^
+      -luser32 -ladvapi32 -lole32 -loleaut32 -luuid -lmsimg32
+     -lbcrypt   la criptografía de Windows (MD5, SHA-1, SHA-2, MD4)
+
+3) USO
+------
+  Hasheador.exe                          abrir
+  Hasheador.exe archivo1 carpeta ...     abrir y calcular esos
+  Hasheador.exe SHA256SUMS               abrir y verificar ese archivo
+  Botón "Añadir a «Enviar a»": clic derecho en archivos -> Enviar a ->
+  Hasheador (si ya está abierto, los agrega a la misma ventana).
+
+  Teclas:
+  Ctrl+O agregar     Ctrl+V pegar archivos copiados (o un hash -> Comparar)
+  Ctrl+C copiar hash Ctrl+S guardar     Supr quitar    F5 recalcular
+  Ctrl+A todo        Esc detener        Doble clic: abrir ubicación
+
+4) MODO PRUEBA (sin ventana)
+---------------------------
+  Start-Process .\Hasheador.exe -ArgumentList '/selftest C:\informe.txt C:\archivo.iso' -Wait
+  Get-Content C:\informe.txt
+  Escribe los 7 hashes de cada archivo, los de los textos "", "abc" y
+  "password", y para archivos de más de 16 MB la velocidad de cada algoritmo.
+
+5) COMPROBAR CON HERRAMIENTAS DE WINDOWS
+---------------------------------------
+  Get-FileHash archivo.iso -Algorithm SHA256      (también MD5, SHA1, SHA384, SHA512)
+  certutil -hashfile archivo.iso SHA256
+  certutil -hashfile archivo.iso MD5
+
+  Con Python (SHA3 y CRC32, que Windows no trae):
+  python -c "import hashlib,sys;print(hashlib.sha3_256(open(sys.argv[1],'rb').read()).hexdigest())" archivo
+  python -c "import zlib,sys;print('%08x'%zlib.crc32(open(sys.argv[1],'rb').read()))" archivo
+
+6) CREAR Y VERIFICAR UN SHA256SUMS A MANO (PowerShell)
+-----------------------------------------------------
+  Get-ChildItem *.iso | % { "$((Get-FileHash $_ -A SHA256).Hash.ToLower()) *$($_.Name)" } | Set-Content SHA256SUMS -Encoding ascii
+  (luego arrástralo a Hasheador para verificar)
+
+7) DÓNDE GUARDA SUS OPCIONES
+---------------------------
+  HKEY_CURRENT_USER\Software\tio.sistemas\Hasheador   (Algoritmos, Mayusculas)
+  Borrar:  Remove-Item HKCU:\Software\tio.sistemas\Hasheador

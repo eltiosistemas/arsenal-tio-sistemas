@@ -1,0 +1,101 @@
+﻿==============================================================================
+  MonitorSistema - COMANDOS Y USO DETALLADO
+  Created by @tio.sistemas (TikTok)
+==============================================================================
+
+COMPILAR
+--------
+  Opción fácil: doble clic en build_mingw.bat (o desde una consola en la
+  carpeta Programa):
+        build_mingw.bat
+
+  Lo que hace el .bat, paso a paso:
+    1) Crea un objeto vacío para anular el manifiesto propio de MinGW (si no,
+       choca con app.manifest):
+        echo. > obj\empty.c
+        gcc -c obj\empty.c -o obj\default-manifest.o
+    2) Compila los recursos (icono, fondo, manifiesto, versión):
+        windres app.rc -O coff -o obj\app_res.o
+    3) Compila y enlaza todo en un solo .exe estático:
+        g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s main.cpp obj\app_res.o -o MonitorSistema.exe -liphlpapi -lws2_32 -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid -lpsapi -lwintrust -lcrypt32 -lbcrypt -lwinhttp -lmsimg32
+
+  Qué significa cada opción:
+    -Bobj\       busca primero en obj\ (para usar el manifiesto vacío)
+    -O2          optimiza
+    -std=c++17   versión de C++
+    -municode    usa wWinMain (texto Unicode, acentos y ñ)
+    -mwindows    programa de ventanas, sin consola negra
+    -static      mete las librerías dentro del .exe (no pide DLLs)
+    -s           quita los símbolos de depuración (exe más chico)
+    -l...        librerías de Windows que usa
+
+EJECUTAR
+--------
+  Normal:                   MonitorSistema.exe
+  Como administrador (PowerShell):
+        Start-Process .\MonitorSistema.exe -Verb RunAs
+
+PESTAÑAS (lo mismo que hacían los scripts de PowerShell)
+---------------------------------------------------------
+  Ctrl+1  Resumen      (EstadoSistema.ps1) equipo, hora, encendido, CPU, RAM y
+                       red con gráficas de 2 minutos, unidades, salud de los
+                       discos, lo que más consume y una CONCLUSIÓN con avisos.
+                       RAM: OK < 75 %, ALTO 75-89 %, CRÍTICO >= 90 %.
+                       Unidades: OK < 80 %, ALTO 80-89 %, CRÍTICO >= 90 %.
+  Ctrl+2  Procesos     (Procesos.ps1) CPU (sobre todos los núcleos), RAM y
+                       disco de cada programa. «Agrupar por programa» junta
+                       todos los chrome.exe en una fila.
+  Ctrl+3  Discos       (Discos.ps1) modelo, tipo (SSD/HDD), bus, salud,
+                       temperatura (normal < 45 °C, tibio 45-54, CALIENTE >= 55),
+                       horas de uso, desgaste del SSD, errores, particiones con
+                       barra de uso y espacio sin asignar.
+  Ctrl+4  Red          (Red.ps1) ancho de banda por programa (necesita admin),
+                       totales, a qué IPs manda más datos y el tráfico UDP/QUIC
+                       que Windows no atribuye a ningún programa.
+  Ctrl+5  Conexiones   (Conexiones.ps1) 4 vistas en el desplegable:
+                         - Programas conectados a internet
+                         - Resumen por programa
+                         - Puertos TCP abiertos (accesible desde la red o solo
+                           este equipo)
+                         - Puertos UDP abiertos
+                       «Resolver nombres (DNS)» muestra el servidor de cada IP.
+  Ctrl+6  Amenazas     (BuscarAmenazas.ps1) pulsa «Escanear ahora». Revisa:
+                         Defender y antivirus, procesos que imitan nombres de
+                         Windows o corren desde carpetas raras, PowerShell con
+                         comandos ocultos, puertos típicos de malware, programas
+                         sin firma conectados o escuchando, Run/RunOnce,
+                         Winlogon, carpeta Inicio, tareas programadas, servicios
+                         y el archivo hosts.
+                       Opcional: lista negra abuse.ch y VirusTotal.
+                       «Escaneo rápido Defender» lanza MpCmdRun -Scan -ScanType 1.
+                       NO borra nada: solo muestra SOSPECHAS.
+                         [ALTO]  revisar ya
+                         [MEDIO] revisar si no reconoces el programa
+                         [BAJO]  informativo
+
+TECLAS
+------
+  F5          actualizar (y volver a leer discos)
+  Ctrl+F      ir al buscador        Esc   limpiar el buscador
+  Ctrl+C      copiar la fila seleccionada
+  Ctrl+S      guardar reporte .txt con TODAS las pestañas
+  Ctrl+1..6   cambiar de pestaña
+  Clic en una columna: ordenar (otro clic invierte).
+
+BUSCADOR
+--------
+  Escribe varias palabras: muestra las filas que tengan TODAS.
+  Una palabra con - delante EXCLUYE:   chrome -443   svchost -127.0.0.1
+
+CLIC DERECHO EN UNA FILA
+------------------------
+  Copiar fila / ruta / IP, abrir la ubicación del archivo, propiedades,
+  ver solo ese programa, ver sus conexiones, terminar el proceso (pide
+  confirmación), abrir en VirusTotal, copiar huella SHA256, abrir la unidad,
+  Administración de discos.
+
+REPORTE
+-------
+  «Guardar reporte...» crea Reporte_AAAA-MM-DD_HH-MM-SS.txt (UTF-8) en la
+  carpeta MonitorSistema con: resumen, conclusión, top CPU y RAM, discos,
+  red por programa, conexiones, puertos TCP/UDP y amenazas.

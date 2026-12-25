@@ -1,0 +1,76 @@
+=====================================================================
+  GRABADOR - capturas y vídeo de pantalla (tipo OBS)
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+- Graba en MP4 (H.264 + AAC) la pantalla completa, una ventana o una
+  región que eliges con el ratón.
+- Graba el audio del escritorio (lo que suena en los altavoces) y el
+  micrófono, cada uno con su volumen y su vúmetro.
+- Capturas de pantalla en PNG (pantalla/ventana o región), que además se
+  copian al portapapeles.
+- Marca de agua con el ojo y "Created by @tio.sistemas (TikTok)".
+- Pausa, cuenta atrás de 3 s, atajos globales, vista previa en vivo.
+- Se puede ocultar a sí mismo de la grabación.
+
+QUÉ NECESITA PARA FUNCIONAR (el .exe ya compilado)
+-----------------------------------------------------
+- Windows 10 u 11 de 64 bits.
+  (En Windows 8.1 funciona la grabación por GDI; la captura rápida por
+   DXGI y la opción de ocultarse necesitan Windows 10 versión 2004 o más.)
+- Media Foundation instalado. Viene con Windows normal; en las ediciones
+  "N" y "KN" hay que instalar el "Media Feature Pack" desde
+  Configuración > Aplicaciones > Características opcionales.
+- No necesita permisos de administrador.
+- No instala nada ni necesita DLL aparte: es un solo .exe estático.
+
+QUÉ NECESITA PARA COMPILARLO
+----------------------------
+Opción A (la que usé): MinGW-w64 de WinLibs (g++ 16, POSIX, MSVCRT)
+  winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  - Trae windres y todas las cabeceras: d3d11.h, dxgi1_2.h, mfapi.h,
+    mfidl.h, mfreadwrite.h, codecapi.h, audioclient.h, mmdeviceapi.h,
+    gdiplus.h, propsys.h.
+
+Opción B: Visual Studio 2019/2022 con "Desarrollo para el escritorio
+  con C++" (incluye el Windows SDK). Usar build_msvc.bat desde
+  "x64 Native Tools Command Prompt".
+
+Librerías de Windows que se enlazan:
+  d3d11 dxgi            -> captura de pantalla por GPU (Desktop Duplication)
+  mfplat mfreadwrite    -> Media Foundation: escribir/leer MP4
+  mfuuid mf
+  gdiplus               -> PNG, marca de agua, reescalado suave
+  msimg32               -> AlphaBlend (marca de agua y fondo)
+  comctl32 uxtheme      -> controles (lista, deslizadores, barra estado)
+  comdlg32 shell32      -> carpetas, abrir archivos, papelera
+  propsys               -> duración de los vídeos en la lista
+  ole32 oleaut32 uuid   -> COM (WASAPI, Media Foundation)
+  dwmapi                -> marco real de las ventanas, ventanas ocultas
+  winmm advapi32 gdi32 user32
+
+ARCHIVOS DEL PROYECTO
+---------------------
+  main.cpp        ventana tipo OBS, atajos, modos sin ventana
+  motor.h         hilos de captura, vista previa y mezcla de audio,
+                  marca de agua, PNG, ajustes de calidad
+  captura.h       DXGI Desktop Duplication, PrintWindow, GDI, cursor,
+                  lista de pantallas y ventanas
+  codificador.h   MP4 con Media Foundation (BGRA->NV12, H.264, AAC),
+                  lector para comprobar vídeos
+  audio.h         WASAPI: audio del escritorio (loopback) y micrófono,
+                  conversión de formato y remuestreo a 48 kHz
+  selector.h      selector de región a pantalla completa
+  comun.h         utilidades comunes
+  ui_oscuro.h     tema oscuro y fondo difuminado
+  app.rc / app.manifest / app.ico / wallpaper.jpg   recursos
+  build_mingw.bat / build_msvc.bat                  compilar
+
+DÓNDE GUARDA LAS COSAS
+----------------------
+- Vídeos y capturas: Vídeos\Grabador (se puede cambiar en la ventana).
+  Nombres: Grabacion_AAAA-MM-DD_HH-MM-SS.mp4 y Captura_....png
+- Ajustes: registro, HKEY_CURRENT_USER\Software\tio.sistemas\Grabador
+  (para empezar de cero: borra esa clave).

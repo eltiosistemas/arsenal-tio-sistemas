@@ -1,0 +1,53 @@
+﻿==============================================================================
+  MonitorSistema - QUÉ NECESITAS PARA COMPILARLO
+  Created by @tio.sistemas (TikTok)
+==============================================================================
+
+PARA USARLO
+-----------
+  Nada. MonitorSistema.exe es un solo archivo, sin DLLs extra.
+  Funciona en Windows 7 SP1, 8, 8.1, 10 y 11 (64 bits).
+  Recomendado: abrirlo como ADMINISTRADOR (clic derecho > Ejecutar como
+  administrador, o el botón «Reiniciar como admin» dentro del programa).
+  Sin admin no se ve: la red por programa, la temperatura/horas de los discos
+  y parte del escaneo de amenazas.
+
+PARA COMPILARLO
+---------------
+  1) MinGW-w64 (g++ para Windows). La forma más fácil:
+        winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+     (o descargarlo de https://winlibs.com y descomprimirlo, por ejemplo en C:\mingw64)
+
+  2) Que la carpeta mingw64\bin esté en el PATH. Comprueba con:
+        g++ --version
+     OJO: usa la carpeta bin REAL (dentro de WinGet\Packages\...\mingw64\bin),
+     no el acceso directo de WinGet\Links; si no, g++ falla con el error 0xC0000135.
+
+  3) Estos archivos, todos en la carpeta Programa:
+        main.cpp        ventana, pestañas y panel Resumen
+        comun.h         utilidades (texto, WMI, registro, formato)
+        ui_oscuro.h     modo oscuro y fondo de pantalla difuminado
+        tabla.h         tablas (ordenar, filtrar, colores, barras)
+        sistema.h       CPU, RAM, red total, unidades, info del equipo
+        procesos.h      procesos y programas
+        discos.h        discos físicos, salud, temperatura, particiones
+        red.h           red por programa, conexiones, puertos, DNS
+        amenazas.h      búsqueda de amenazas, firmas, VirusTotal, abuse.ch
+        app.rc          recursos (icono, fondo, manifiesto, versión)
+        app.manifest    estilo moderno de Windows y DPI
+        app.ico         icono del ojo
+        wallpaper.jpg   imagen de fondo
+        build_mingw.bat el script que compila
+
+  No hace falta instalar ninguna librería: todo lo que usa (iphlpapi, WMI,
+  Task Scheduler, WinVerifyTrust, BCrypt, WinHTTP...) ya viene con Windows y
+  con MinGW.
+
+OPCIONAL
+--------
+  - VirusTotal: crea un archivo vt_apikey.txt (junto al .exe o en la carpeta
+    MonitorSistema) con tu API key gratuita de https://www.virustotal.com
+    Luego marca «VirusTotal (vt_apikey.txt)» antes de escanear.
+    La versión gratis permite 4 consultas por minuto, por eso revisa máximo 15
+    archivos y espera 16 segundos entre cada uno.
+  - Lista negra abuse.ch: solo necesita internet.
