@@ -1,0 +1,20 @@
+﻿EDITOR DE IMAGENES - Created by @tio.sistemas (TikTok)
+=====================================================
+
+REQUISITOS
+- Windows 10 u 11 (64 bits). No necesita instalar nada: EditorImagen.exe es un solo archivo.
+- Abre JPG, PNG, BMP, GIF, TIFF, ICO. WebP y HEIC necesitan sus extensiones gratis de la Microsoft Store.
+- Exporta a PNG (con transparencia), JPG, BMP, GIF y TIFF en Imagenes\EditorImagen.
+
+QUE HACE
+- Capas: opacidad, modos de mezcla, ocultar (ojo), subir/bajar, arrastrar para ordenar, duplicar, combinar.
+- Herramientas: Mover (con iman al centro y bordes), Seleccion, Pincel, Borrador, Cubeta,
+  Quitar fondo (clic o automatico), Cuentagotas, Texto editable (fuente, contorno, sombra, fondo),
+  Formas (rectangulo, redondeado, elipse, linea, flecha), Censurar (pixelar, desenfocar, tapar), Mano.
+- Ajustes: brillo, contraste, saturacion, temperatura, nitidez, desenfoque, vineta y 10 estilos.
+- Imagen: girar, voltear, cambiar tamano, tamano del lienzo, recortar, recortar bordes vacios.
+- Pegar capturas (Ctrl+V) y copiar (Ctrl+C) con transparencia. Arrastrar fotos a la ventana.
+- Deshacer / rehacer (60 pasos). Marca de agua opcional al exportar.
+
+COMPILAR
+- build_mingw.bat (MinGW-w64) o build_msvc.bat (Visual Studio).

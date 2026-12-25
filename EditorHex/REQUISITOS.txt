@@ -1,0 +1,73 @@
+=====================================================================
+  EDITORHEX - Qué necesitas para compilarlo y usarlo
+  Created by @tio.sistemas (TikTok)
+=====================================================================
+
+QUÉ HACE
+--------
+Editor hexadecimal para ver y cambiar los bytes de cualquier archivo.
+- Abre archivos de varios GB al instante (no los carga en RAM: los mapea
+  y lee del disco solo lo que se ve).
+- Editar en hex o en texto (Tab cambia de zona). Modo SOBRESCRIBIR o
+  INSERTAR (tecla Ins o botón "Modo"). Supr/Retroceso borran bytes.
+  Lo cambiado sale en amarillo. Deshacer/rehacer ilimitado (hasta 2000 pasos).
+- Guardar: si el tamaño no cambia, escribe solo los bytes tocados (instantáneo
+  aunque el archivo pese 3 GB). Si cambia, escribe una copia y reemplaza.
+- Buscar: texto, UTF-16, hex con comodines (4D 5A ?? 00), enteros de 16/32/64
+  bits; siguiente / anterior / contar. Las coincidencias se ven en verde.
+- Ir a: 0x1F00, 1F00h, 7936, +16, -0x10, 50%.
+- Inspector: el valor bajo el cursor como binario, int8...int64, float,
+  double, UTF-8, UTF-16, varint, fechas Unix/FILETIME/DOS, GUID. Doble clic
+  en un número para cambiarlo. Little o big-endian.
+- Cadenas: extrae textos ASCII y UTF-16 (como strings.exe), filtrables.
+  Clic en una = la selecciona en el archivo.
+- Info / PE: tipo de archivo por sus bytes mágicos (60+ formatos), y en
+  .exe/.dll: CPU, fecha de compilación, punto de entrada, secciones con su
+  entropía, firma digital y overlay (datos pegados al final). Clic = ir.
+- Entropía: barra de colores a la derecha y gráfica arriba. Azul = ceros o
+  texto, verde = código, amarillo/rojo = comprimido o cifrado.
+- Clic derecho: copiar como hex, C, Python, Base64, texto; pegar insertando
+  o sobrescribiendo; rellenar; insertar N bytes; seleccionar bloque;
+  hashes (CRC32, MD5, SHA-1, SHA-256) de la selección; exportar selección.
+
+PROBADO EN ESTA PC (24/12/2026)
+-------------------------------
+  Modo prueba: 1000 ediciones aleatorias (sobrescribir, insertar, borrar)
+  comparadas byte a byte con una copia en memoria: iguales. Deshacer todo
+  devuelve el original exacto; rehacer 1001 pasos. Guardar insertando y
+  guardar en el sitio: correctos. 0 fallos.
+  Ventana: editar hex y texto, deshacer, contar "kernel32" (3), cadenas,
+  Info/PE de un .exe x64 con 11 secciones; insertar DE AD y guardar
+  (archivo +2 bytes, el resto idéntico).
+  Archivo de 3 GB: abre al instante, buscó un texto al final en ~5 s y
+  guardó un cambio de 1 byte al instante.
+
+PARA USARLO
+-----------
+- Windows 7 / 8 / 10 / 11 de 64 bits. No necesita administrador (sí para
+  editar archivos protegidos del sistema).
+
+PARA COMPILARLO
+---------------
+Opción A (la que usé): MinGW-w64 de WinLibs (g++ 16.2)
+  1) winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+  2) Agregar al PATH la carpeta real mingw64\bin (ver COMANDOS.txt)
+  3) Ejecutar build_mingw.bat  ->  EditorHex.exe (sin DLLs extra)
+Opción B: Visual Studio 2019/2022 -> Developer Command Prompt -> build_msvc.bat
+
+ARCHIVOS
+--------
+  main.cpp       Ventana, vista hex dibujada a mano, teclado, ratón, menús,
+                 inspector, pestañas, guardado y modo prueba.
+  documento.h    Motor: archivo mapeado + "piece table" (lista de trozos que
+                 apuntan al original o a un búfer de añadidos), deshacer,
+                 búsqueda, cadenas, entropía, tipo de archivo, cabecera PE.
+  comun.h, ui_oscuro.h   Utilidades y modo oscuro con fondo difuminado.
+
+APIs DE WINDOWS
+---------------
+  CreateFileMapping / MapViewOfFile   ver el archivo sin cargarlo entero
+  ReadFile (con OVERLAPPED)           lecturas grandes rápidas en los hilos
+  ReplaceFile / MoveFileEx            guardar reemplazando sin perder el original
+  BCryptCreateHash ...                MD5, SHA-1, SHA-256 de la selección
+  RegisterClipboardFormat             copiar/pegar bytes exactos entre ventanas

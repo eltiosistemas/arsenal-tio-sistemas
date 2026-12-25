@@ -1,0 +1,47 @@
+﻿EDITOR DE VIDEO  -  Created by @tio.sistemas (TikTok)
+=====================================================
+
+QUE NECESITA
+- Windows 10 u 11 de 64 bits. No hay que instalar nada: es un solo .exe.
+- Usa lo que ya trae Windows: Media Foundation (leer y crear MP4), GDI+ (fotos y textos) y WASAPI (sonido).
+- Si la tarjeta grafica tiene codificador H.264 (NVIDIA, Intel, AMD), exporta mucho mas rapido.
+- Windows "N" / "KN": instala el "Media Feature Pack" desde Configuracion > Aplicaciones > Caracteristicas opcionales.
+
+QUE ABRE
+- Video: MP4, MOV, M4V, MKV, AVI, WMV, WEBM, 3GP, TS, MTS, MPG  (lo que Windows sepa abrir; HEVC/H.265 necesita la extension "HEVC" de la Microsoft Store).
+- Fotos: JPG, PNG, BMP, GIF, TIFF (respeta el giro de las fotos del movil).
+- Musica: MP3, WAV, M4A, AAC, WMA, FLAC.
+- Los videos de movil grabados en vertical salen derechos.
+
+QUE HACE
+- Biblioteca con miniaturas: boton Importar o arrastrar archivos a la ventana.
+- Linea de tiempo con 4 pistas: Video, Encima (superposicion), Textos y Musica.  Rueda sobre los nombres de pista = subir/bajar.
+  * Arrastra desde la biblioteca o haz doble clic.  Reordena arrastrando los clips.
+  * Recorta tirando de los bordes del clip.  Iman para pegar a bordes y al cabezal.
+  * Ctrl+B divide en el cabezal, Supr borra, Ctrl+D duplica, clic derecho = menu.
+  * Ctrl+rueda = zoom, rueda = desplazar.
+- Por clip: volumen, silenciar, velocidad 0.25x-4x, encajar o rellenar, zoom, posicion, girar 90.
+- Filtros: Vivo, Calido, Frio, B/N, Vintage, Cine, Dramatico, Brillante + brillo, contraste, saturacion, temperatura y vineta.
+- Transiciones: fundido a negro, fundido cruzado, deslizar y zoom (clic en el rombo entre dos clips).
+- Textos: fuente, tamano, colores, contorno, fondo, negrita y animaciones (fundido, rebote, maquina de escribir, subir).
+  Se mueven arrastrandolos en la vista previa.
+- SUPERPOSICION (pista "Encima"): pon videos o fotos encima del video principal (imagen dentro de imagen).
+  * Boton "Encima" de la biblioteca, clic derecho > "Poner encima", o arrastrar a la pista Encima
+    (soltar en la vista previa tambien la pone encima si ya hay video).
+  * En la vista previa: arrastrala para moverla y tira de una esquina para cambiar el tamano (o rueda del raton).
+  * Tamano, posicion, opacidad, girar, borde blanco, entrada (fundido, zoom, deslizar), velocidad y volumen.
+  * Quitar fondo verde o azul (croma) con tolerancia: para pantallas verdes y memes.
+  * Varias capas a la vez; "Al frente" / "Atras" cambia cual se ve encima.
+  * Clic derecho en un clip: "Pasar a superposicion" o "Pasar a la pista principal".
+- Musica con volumen, aparecer y desvanecer.
+- Formatos: 9:16 TikTok/Reels/Shorts, 16:9 YouTube, 1:1 y 4:5.  Fondo negro, blanco o desenfocado.
+- Exportar a MP4 (H.264 + AAC) con marca de agua @tio.sistemas (se puede quitar en Proyecto).
+  Se guarda en Videos\EditorVideo.
+- Guardar / abrir proyectos .evproj.  Deshacer y rehacer ilimitado (120 pasos).
+
+ATAJOS
+  Espacio  reproducir / pausa        Ctrl+B / S  dividir
+  <- / ->  fotograma (Mayus = 1 s)  Supr  eliminar
+  Inicio / Fin  principio / final    T  nuevo texto
+  Ctrl+Z / Ctrl+Y  deshacer / rehacer
+  Ctrl+S guardar  Ctrl+O abrir  Ctrl+N nuevo  Ctrl+I importar  Ctrl+E exportar

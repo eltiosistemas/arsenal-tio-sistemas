@@ -1,0 +1,226 @@
+=====================================================================
+  EscanearArchivos - TODOS LOS COMANDOS, BIEN DETALLADOS
+=====================================================================
+
+Todos los comandos son para PowerShell (Inicio -> escribe "PowerShell").
+Los que tocan ETW necesitan PowerShell COMO ADMINISTRADOR
+(clic derecho -> "Ejecutar como administrador").
+
+
+=====================================================================
+ 1. INSTALAR EL COMPILADOR
+=====================================================================
+
+  winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e --source winget
+
+    --id ...        el paquete exacto: GCC de WinLibs (hilos POSIX, runtime MSVCRT,
+                    el más compatible con Windows viejos)
+    -e              coincidencia exacta del id
+    --source winget usa solo el repositorio de winget (evita el error de
+                    certificado de la Microsoft Store)
+
+  Comprobar que quedó instalado:
+
+  g++ --version
+
+  Si sale el error 0xC0000135, agrega la carpeta real al PATH de esta terminal:
+
+  $env:Path = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;" + $env:Path
+
+  (solo dura mientras esa ventana esté abierta)
+
+
+=====================================================================
+ 2. COMPILAR
+=====================================================================
+
+  --- Con el script (lo fácil) ---
+
+  cd "$env:USERPROFILE\Desktop\EscanearArchivos"
+  .\build_mingw.bat
+
+  --- A mano, paso por paso (lo que hace el script) ---
+
+  mkdir obj
+  echo. > obj\empty.c
+  gcc -c obj\empty.c -o obj\default-manifest.o
+
+    MinGW mete su propio manifiesto en cada .exe. Como nosotros ya
+    tenemos app.manifest, habría dos y el enlazador falla
+    ("multiple non-default manifests"). Este objeto vacío lo sustituye.
+
+  windres app.rc -O coff -o obj\app_res.o
+
+    Compila el archivo de recursos (manifiesto + versión) a un objeto.
+
+  g++ -Bobj\ -O2 -std=c++17 -municode -mwindows -static -s main.cpp obj\app_res.o -o EscanearArchivos.exe -ltdh -lcomctl32 -lcomdlg32 -lshell32 -luxtheme -lgdi32 -luser32 -ladvapi32 -lole32 -loleaut32 -luuid
+
+    -Bobj\       busca primero en obj\ (ahí está el default-manifest vacío)
+    -O2          optimiza para velocidad
+    -std=c++17   versión de C++
+    -municode    el programa arranca con wWinMain (Unicode, acentos y ñ bien)
+    -mwindows    programa de ventanas, sin consola negra
+    -static      mete el runtime de C++ dentro del .exe (no pide DLLs)
+    -s           quita símbolos de depuración (exe más pequeño)
+    -ltdh ...    librerías de Windows que usa (ver REQUISITOS.txt)
+
+  Para ver advertencias mientras programas, agrega:  -Wall -Wextra
+
+  --- Con Visual Studio ---
+
+  (en "Developer Command Prompt for VS")
+  build_msvc.bat
+
+    /O2 optimiza, /MT runtime estático, /utf-8 lee el código con acentos,
+    /SUBSYSTEM:WINDOWS sin consola, /MANIFEST:NO usamos el nuestro.
+
+
+=====================================================================
+ 3. EJECUTAR
+=====================================================================
+
+  .\EscanearArchivos.exe
+
+    Pide administrador automáticamente (aviso de Windows -> Sí).
+
+  .\EscanearArchivos.exe /legacy
+
+    Fuerza el motor de Windows 7 (NT Kernel Logger) aunque tengas
+    Windows 10/11. Útil para comparar o si el motor nuevo falla.
+
+
+=====================================================================
+ 4. CÓMO SE USA
+=====================================================================
+
+  PESTAÑAS
+    En vivo       cada evento al instante: hora (con milisegundos),
+                  programa, PID, operación, archivo, carpeta y tipo
+    Por archivo   archivos agrupados: cuántas veces se abrió cada uno,
+                  último acceso y qué programas lo usaron
+    Por programa  qué programa toca más archivos AHORA (eventos/s, con
+                  barra), total, archivos distintos y último archivo
+
+  COLORES (pestaña En vivo)
+    negro          Abrir
+    azul verdoso   Abrir o crear
+    verde          Crear / Sobrescribir / Reemplazar
+    morado         Renombrar (muestra el nombre NUEVO)
+    rojo (fondo)   Eliminar
+    gris           ruido del sistema (si desmarcas "Ocultar ruido")
+
+  BUSCAR (cuadro de arriba)
+    chrome               solo filas que contengan "chrome"
+    chrome .json         las que contengan "chrome" Y ".json"
+    -svchost             oculta todo lo que contenga "svchost"
+    "Program Files"      frase exacta (con espacios)
+    -"Windows Defender"  excluye una frase
+    docx eliminar        documentos de Word que se borraron
+    1234                 también busca por PID
+
+    Busca en: programa, ruta completa, operación, extensión y PID.
+
+  FILTRO DE OPERACIONES (lista desplegable)
+    Todas / Solo abrir / Crear-escribir / Eliminar / Renombrar
+
+  CASILLAS
+    Ocultar carpetas          quita aperturas de carpetas (mucho ruido)
+    Ocultar ruido del sistema quita PID 0/4 (System), metadatos NTFS ($Mft...),
+                              pagefile, Prefetch, tuberías y dispositivos
+    Auto-desplazar            baja solo a lo último. Al seleccionar una
+                              fila se detiene; Esc dos veces lo reactiva
+
+  BOTONES
+    Pausar / Reanudar  deja de capturar (lo ya capturado se queda)
+    Limpiar            borra todo y empieza de cero
+    Exportar CSV       guarda la pestaña actual (con filtros) en CSV UTF-8,
+                       se abre bien en Excel. Incluye la ruta completa.
+
+  MENÚ CONTEXTUAL (clic derecho en una fila)
+    Abrir ubicación del archivo   lo selecciona en el Explorador
+                                  (si ya no existe abre su carpeta)
+    Copiar ruta completa / Copiar fila
+    Filtrar por esta carpeta
+    Filtrar por <programa> / Ocultar <programa>
+    Finalizar proceso...          pide confirmación
+
+  ATAJOS DE TECLADO
+    Ctrl+1 / Ctrl+2 / Ctrl+3   cambiar de pestaña
+    Ctrl+F                     ir al buscador
+    Esc                        borrar búsqueda (2ª vez: quitar selección)
+    Ctrl+C                     copiar fila seleccionada
+    Ctrl+P                     pausar / reanudar
+    Ctrl+L                     limpiar
+    Ctrl+E                     exportar CSV
+    Doble clic                 abrir carpeta (en "Por programa": ver
+                               en vivo los archivos de ese programa)
+
+
+=====================================================================
+ 5. COMANDOS DE WINDOWS EQUIVALENTES (para hacerlo sin EscanearArchivos)
+=====================================================================
+
+  --- Ver las sesiones ETW activas (EscanearArchivos crea "EscanearArchivos Trace") ---
+
+  logman query -ets
+
+  --- Ver los detalles de la sesión de EscanearArchivos ---
+
+  logman query "EscanearArchivos Trace" -ets
+
+  --- Si EscanearArchivos se cerró a la fuerza y quedó la sesión abierta ---
+
+  logman stop "EscanearArchivos Trace" -ets
+
+  (EscanearArchivos también la limpia solo al volver a abrirse)
+
+  --- En Windows 7, si quedó ocupado el NT Kernel Logger ---
+
+  logman stop "NT Kernel Logger" -ets
+
+  --- Ver los tipos de eventos que da el proveedor de archivos ---
+
+  logman query providers Microsoft-Windows-Kernel-File
+
+    Palabras clave que usa EscanearArchivos:
+      0x80  KERNEL_FILE_KEYWORD_CREATE        (abrir/crear)
+      0x400 KERNEL_FILE_KEYWORD_DELETE_PATH   (eliminar)
+      0x800 KERNEL_FILE_KEYWORD_RENAME_SETLINK_PATH (renombrar)
+
+  --- Grabar 30 segundos de actividad a un archivo .etl (sin interfaz) ---
+
+  logman start ArchivosTrace -p Microsoft-Windows-Kernel-File 0xC80 -o "$env:USERPROFILE\Desktop\archivos.etl" -ets
+  Start-Sleep 30
+  logman stop ArchivosTrace -ets
+
+    -p proveedor y palabras clave (0xC80 = 0x80 + 0x400 + 0x800)
+    -o archivo de salida, -ets = iniciar ahora sin guardar config
+
+  --- Convertir ese .etl a CSV legible ---
+
+  tracerpt "$env:USERPROFILE\Desktop\archivos.etl" -o "$env:USERPROFILE\Desktop\archivos.csv" -of CSV
+
+  --- Ver qué archivos tiene abiertos un programa AHORA (Sysinternals) ---
+
+  winget install --id Microsoft.Sysinternals.Handle -e --source winget
+  handle -p chrome.exe
+
+  --- Ver archivos compartidos abiertos por red en esta PC ---
+
+  openfiles /query /fo table
+
+    (requiere activarlo una vez con:  openfiles /local on  y reiniciar)
+
+  --- Buscar qué proceso tiene bloqueado un archivo ---
+
+  handle "C:\ruta\al\archivo.txt"
+
+
+=====================================================================
+ 6. DESINSTALAR
+=====================================================================
+
+  EscanearArchivos no instala nada: borra la carpeta y listo.
+  Para quitar el compilador:
+
+  winget uninstall --id BrechtSanders.WinLibs.POSIX.MSVCRT

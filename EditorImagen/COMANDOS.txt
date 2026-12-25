@@ -1,0 +1,17 @@
+﻿ATAJOS
+  Ctrl+N nueva   Ctrl+O abrir   Ctrl+V pegar   Ctrl+S exportar   Ctrl+Z / Ctrl+Y deshacer / rehacer
+  Ctrl+C copiar seleccion   Ctrl+Mayus+C copiar todo   Ctrl+A / Ctrl+D seleccionar / quitar seleccion
+  Ctrl+J duplicar capa   Ctrl+E combinar con la de abajo   Ctrl+0 ajustar   Ctrl+1 100%   Ctrl +/- zoom
+  V mover  M seleccion  B pincel  E borrador  G cubeta  W quitar fondo  I cuentagotas
+  T texto  U formas  X censurar  H mano  A ajustes   [ ] tamano del pincel
+  Espacio + arrastrar = mover la vista   Rueda = zoom   Enter = recortar a la seleccion
+  Supr = borrar zona seleccionada   Flechas = mover capa (Mayus = 10 px)   Esc = cancelar
+
+LINEA DE COMANDOS
+  EditorImagen.exe foto.jpg [mas.png ...]      abre la primera y anade el resto como capas
+  EditorImagen.exe /guion pasos.txt            edita sin ventana (pruebas), deja pasos.txt.log.txt
+    pasos: abrir, nueva W H fondo, capa "ruta" x y escala, texto X Y TAM RRGGBB texto,
+           forma rect|redondo|elipse|linea|flecha X0 Y0 X1 Y1 RRGGBB GROSOR [relleno],
+           pixelar/desenfocar X Y W H FUERZA, quitarfondo auto [tol] | X Y [tol],
+           estilo N, girar 90|180|270, voltear h|v, tamano W H, recortar X Y W H,
+           capa# N, opacidad P, mezcla N, aplanar, guardar RUTA [sinmarca]

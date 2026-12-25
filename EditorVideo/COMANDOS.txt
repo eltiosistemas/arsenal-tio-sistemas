@@ -1,0 +1,16 @@
+﻿EDITOR DE VIDEO - modo linea de comandos  (Created by @tio.sistemas (TikTok))
+============================================================================
+
+Abrir un proyecto o importar archivos al iniciar:
+  EditorVideo.exe "C:\ruta\Mi video.evproj"
+  EditorVideo.exe video1.mp4 foto.jpg cancion.mp3
+
+Exportar un proyecto sin abrir la ventana (calidad 0 normal, 1 alta, 2 muy alta):
+  EditorVideo.exe /exportar "Mi video.evproj" "salida.mp4" 1
+  -> deja un informe en salida.mp4.txt
+
+Guardar como PNG un fotograma del proyecto (segundo 3,5):
+  EditorVideo.exe /fotograma "Mi video.evproj" 3.5 "fotograma.png"
+
+Comprobar un video (duracion, tamano, audio) y sacar una miniatura:
+  EditorVideo.exe /miniatura "video.mp4" "miniatura.png" 2

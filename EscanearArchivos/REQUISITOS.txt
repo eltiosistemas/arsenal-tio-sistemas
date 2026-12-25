@@ -1,0 +1,98 @@
+=====================================================================
+  EscanearArchivos - QUÉ NECESITAS PARA COMPILARLO Y USARLO
+=====================================================================
+
+EscanearArchivos muestra en tiempo real qué archivos abre, crea, sobrescribe,
+elimina o renombra cada programa de Windows. Es un solo .exe, sin
+instalador y sin DLLs extra.
+
+
+---------------------------------------------------------------------
+ 1. PARA USARLO (solo el .exe)
+---------------------------------------------------------------------
+
+  - Windows Vista, 7, 8, 8.1, 10 u 11 (32 o 64 bits*).
+  - Permisos de ADMINISTRADOR. Es obligatorio: los eventos de archivos
+    salen del kernel de Windows (ETW) y Windows solo se los da a un
+    administrador. Al abrir EscanearArchivos.exe, Windows muestra el aviso
+    de "¿Permitir que esta app haga cambios?" -> dile que Sí.
+  - Nada más: no necesita .NET, ni Visual C++ Redistributable, ni
+    drivers, ni internet.
+
+  Motor que usa según tu Windows (se elige solo):
+    - Windows 8 / 8.1 / 10 / 11 -> "Microsoft-Windows-Kernel-File"
+    - Windows Vista / 7         -> "NT Kernel Logger" (eventos FileIo)
+
+  OJO en Windows 7: el "NT Kernel Logger" es único en todo el sistema.
+  Si Process Monitor u otro programa lo está usando, EscanearArchivos te
+  preguntará si quieres detenerlo para usarlo él.
+
+  * El .exe incluido es de 64 bits. Para Windows de 32 bits hay que
+    compilarlo con un compilador de 32 bits (ver abajo).
+
+
+---------------------------------------------------------------------
+ 2. PARA COMPILARLO - Opción A: MinGW-w64 (gratis, la que usé)
+---------------------------------------------------------------------
+
+  Necesitas:
+    - El compilador WinLibs (GCC para Windows). Se instala con winget:
+
+        winget install --id BrechtSanders.WinLibs.POSIX.MSVCRT -e --source winget
+
+      (--source winget evita el error de certificado de la Microsoft Store)
+
+    - Cierra y abre la terminal después de instalarlo.
+
+  Si al ejecutar g++ te sale el error 0xC0000135 (o no hace nada),
+  usa la carpeta real del compilador en vez del acceso directo:
+
+      $env:Path = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;" + $env:Path
+
+  Luego, en esta carpeta:
+
+      .\build_mingw.bat
+
+  Resultado: EscanearArchivos.exe (~450 KB, estático).
+
+
+---------------------------------------------------------------------
+ 3. PARA COMPILARLO - Opción B: Visual Studio
+---------------------------------------------------------------------
+
+  Necesitas:
+    - Visual Studio 2019 o 2022 (Community es gratis) con la carga de
+      trabajo "Desarrollo para el escritorio con C++".
+      Eso incluye el Windows SDK (trae tdh.h, evntrace.h, etc.).
+
+  Abre "Developer Command Prompt for VS" (o "x86 Native Tools" para
+  32 bits), ve a esta carpeta y ejecuta:
+
+      build_msvc.bat
+
+
+---------------------------------------------------------------------
+ 4. ARCHIVOS DE ESTA CARPETA
+---------------------------------------------------------------------
+
+  main.cpp         Todo el código fuente (C++17 + API Win32)
+  app.manifest     Pide administrador, estilos modernos, DPI, Vista-11
+  app.rc           Incrusta el manifiesto y la info de versión
+  build_mingw.bat  Script para compilar con MinGW (g++)
+  build_msvc.bat   Script para compilar con Visual Studio (cl)
+  EscanearArchivos.exe    El programa ya compilado
+  REQUISITOS.txt   Este archivo
+  COMANDOS.txt     Todos los comandos explicados, atajos y trucos
+
+
+---------------------------------------------------------------------
+ 5. LIBRERÍAS QUE USA (todas vienen con Windows)
+---------------------------------------------------------------------
+
+  tdh        Lee la estructura de los eventos ETW (nombres de campos)
+  advapi32   Sesiones ETW: StartTrace, EnableTraceEx2, ProcessTrace
+  comctl32   Listas, pestañas, barra de estado
+  comdlg32   Diálogo "Guardar como" (exportar CSV)
+  shell32    Abrir la carpeta en el Explorador
+  uxtheme    Estilo visual del Explorador en las listas
+  gdi32 / user32   Ventanas y la gráfica
